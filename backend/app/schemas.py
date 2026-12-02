@@ -29,6 +29,12 @@ class RepositoryAnalysisRequest(CamelModel):
     archive_base64: str = Field(min_length=1)
 
 
+class GitRepositoryAnalysisRequest(CamelModel):
+    repo_url: str = Field(min_length=1, max_length=500)
+    ref: str | None = Field(default=None, max_length=128)
+    access_token: str | None = Field(default=None, max_length=256)
+
+
 class SuggestedFixOut(CamelModel):
     before: str
     after: str

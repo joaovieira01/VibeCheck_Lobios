@@ -1,14 +1,27 @@
-import { AlertTriangle, Archive, FileCode2, LoaderCircle, Upload } from "lucide-react";
-import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
-import { FindingFix } from "./FindingFix";
+import {
+  AlertTriangle,
+  Archive,
+  Clock3,
+  FileCode2,
+  GitBranch,
+  Link2,
+  LoaderCircle,
+  PackageCheck,
+  Upload,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
 import type {
   Finding,
   RepositoryAnalysis,
+  RepositoryAnalysisHistoryItem,
   RepositoryAnalysisService,
 } from "../types";
 import { aggregateRepositoryFindings } from "../services/repositoryAnalysis";
+import { FindingFix } from "./FindingFix";
 
 const severityOrder: Finding["severity"][] = ["Crítica", "Alta", "Média", "Baixa"];
+
+type RepositorySourceTab = "zip" | "git";
 
 function severityClass(severity: Finding["severity"]): string {
   if (severity === "Crítica") return "critical";
@@ -17,6 +30,10 @@ function severityClass(severity: Finding["severity"]): string {
   return "low";
 }
 
+/**
+ * Aba de análise completa de projetos: aceita upload de arquivo ZIP ou URL HTTPS
+ * de repositório GitHub/GitLab e exibe o histórico persistido na conta.
+ */
 export function RepositoryTab({
   apiEnabled,
   service,
@@ -24,10 +41,33 @@ export function RepositoryTab({
   apiEnabled: boolean;
   service: RepositoryAnalysisService;
 }) {
+  const [sourceTab, setSourceTab] = useState<RepositorySourceTab>("zip");
   const [file, setFile] = useState<File | null>(null);
+  const [repoUrl, setRepoUrl] = useState("");
+  const [repoRef, setRepoRef] = useState("");
+  const [accessToken, setAccessToken] = useState("");
   const [analysis, setAnalysis] = useState<RepositoryAnalysis | null>(null);
+  const [history, setHistory] = useState<RepositoryAnalysisHistoryItem[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const loadHistory = useCallback(async () => {
+    if (!apiEnabled) return;
+    setLoadingHistory(true);
+    try {
+      setHistory(await service.getRepositoryHistory());
+    } catch {
+      // Falha silenciosa na listagem secundária para não bloquear novos envios.
+    } finally {
+      setLoadingHistory(false);
+    }
+  }, [apiEnabled, service]);
+
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
+
   const summary = useMemo(
     () => aggregateRepositoryFindings(analysis?.findingsByFile ?? {}),
     [analysis],
@@ -71,20 +111,52 @@ export function RepositoryTab({
       setError("A análise de repositório exige a API do VibeCheck configurada.");
       return;
     }
-    if (!file) {
-      setError("Escolha um arquivo .zip para começar.");
+
+    if (sourceTab === "zip") {
+      if (!file) {
+        setError("Escolha um arquivo .zip para começar.");
+        return;
+      }
+    } else if (!repoUrl.trim()) {
+      setError("Informe a URL HTTPS do repositório GitHub ou GitLab.");
       return;
     }
 
     setLoading(true);
     setError("");
     try {
-      setAnalysis(await service.analyzeRepository(file));
+      const result =
+        sourceTab === "zip"
+          ? await service.analyzeRepository(file!)
+          : await service.analyzeGitRepository({
+              repoUrl: repoUrl.trim(),
+              ref: repoRef.trim() || undefined,
+              accessToken: accessToken.trim() || undefined,
+            });
+      setAnalysis(result);
+      setAccessToken("");
+      await loadHistory();
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
           : "Não foi possível analisar o repositório.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function openHistoryItem(id: string) {
+    setError("");
+    setLoading(true);
+    try {
+      setAnalysis(await service.getRepositoryAnalysis(id));
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Não foi possível carregar os detalhes da análise.",
       );
     } finally {
       setLoading(false);
@@ -97,24 +169,87 @@ export function RepositoryTab({
         <div>
           <div className="eyebrow">ANÁLISE DE REPOSITÓRIO</div>
           <h2>Revise um projeto inteiro</h2>
-          <p>Envie um arquivo ZIP. O conteúdo é analisado no backend e o resultado fica no seu histórico.</p>
+          <p>Envie um arquivo ZIP ou informe a URL de um repositório GitHub/GitLab para auditoria no servidor.</p>
         </div>
         <span className="repository-heading-icon"><Archive size={20} /></span>
       </header>
 
+      <div className="repository-mode-tabs" role="tablist" aria-label="Origem do repositório">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={sourceTab === "zip"}
+          className={sourceTab === "zip" ? "selected" : ""}
+          onClick={() => { setSourceTab("zip"); setError(""); }}
+        >
+          <Upload size={15} /> Upload ZIP
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={sourceTab === "git"}
+          className={sourceTab === "git" ? "selected" : ""}
+          onClick={() => { setSourceTab("git"); setError(""); }}
+        >
+          <Link2 size={15} /> URL Git (GitHub / GitLab)
+        </button>
+      </div>
+
       <form className="repository-upload" onSubmit={(event) => void submit(event)}>
-        <label className="repository-file-picker">
-          <Upload size={19} />
-          <span>{file ? file.name : "Escolher arquivo ZIP"}</span>
-          <small>{file ? `${(file.size / 1_000_000).toFixed(2)} MB` : "Limite padrão: 25 MB"}</small>
-          <input
-            type="file"
-            accept=".zip,application/zip"
-            aria-label="Escolher arquivo ZIP do repositório"
-            onChange={chooseFile}
-          />
-        </label>
-        <button className="btn button-primary" type="submit" disabled={loading || !file || !apiEnabled}>
+        {sourceTab === "zip" ? (
+          <label className="repository-file-picker">
+            <Upload size={19} />
+            <span>{file ? file.name : "Escolher arquivo ZIP"}</span>
+            <small>{file ? `${(file.size / 1_000_000).toFixed(2)} MB` : "Limite padrão: 25 MB"}</small>
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              aria-label="Escolher arquivo ZIP do repositório"
+              onChange={chooseFile}
+            />
+          </label>
+        ) : (
+          <div className="repository-git-form">
+            <label className="repository-git-field">
+              <span>URL HTTPS do repositório</span>
+              <input
+                type="url"
+                placeholder="https://github.com/organizacao/repositorio"
+                value={repoUrl}
+                onChange={(event) => setRepoUrl(event.target.value)}
+                aria-label="URL do repositório Git"
+              />
+            </label>
+            <div className="repository-git-row">
+              <label className="repository-git-field">
+                <span><GitBranch size={12} /> Branch ou tag (opcional)</span>
+                <input
+                  type="text"
+                  placeholder="main"
+                  value={repoRef}
+                  onChange={(event) => setRepoRef(event.target.value)}
+                  aria-label="Branch ou tag do repositório"
+                />
+              </label>
+              <label className="repository-git-field">
+                <span>Token de leitura (opcional, não salvo)</span>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  placeholder="Para repositórios privados"
+                  value={accessToken}
+                  onChange={(event) => setAccessToken(event.target.value)}
+                  aria-label="Token de acesso do repositório"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+        <button
+          className="btn button-primary"
+          type="submit"
+          disabled={loading || !apiEnabled || (sourceTab === "zip" ? !file : !repoUrl.trim())}
+        >
           {loading ? <LoaderCircle className="spin" size={16} /> : <FileCode2 size={16} />}
           {loading ? "Analisando arquivos..." : "Analisar repositório"}
         </button>
@@ -129,7 +264,7 @@ export function RepositoryTab({
       {loading && (
         <div className="repository-loading" role="status">
           <LoaderCircle className="spin" size={18} />
-          <span>Enviando e analisando o ZIP. Arquivos grandes podem levar alguns instantes.</span>
+          <span>Baixando/extraindo e analisando os arquivos do repositório. Projetos maiores podem levar alguns instantes.</span>
         </div>
       )}
       {analysis && (
@@ -141,6 +276,17 @@ export function RepositoryTab({
             </div>
             <span>{analysis.filesAnalyzed.length} arquivos analisados · {analysis.durationSeconds.toFixed(2)} s</span>
           </div>
+
+          {analysis.onlineDependencyCheck && (
+            <div className="sca-status-banner" role="status">
+              <PackageCheck size={16} />
+              <span>
+                <strong>Dependências (OSV / PyPI / npm):</strong>{" "}
+                {analysis.onlineDependencyCheck.packagesChecked} pacote(s) verificado(s) · status{" "}
+                <code>{analysis.onlineDependencyCheck.status}</code>
+              </span>
+            </div>
+          )}
 
           {(analysis.partial || analysis.findingsTruncated || analysis.pathsTruncated) && (
             <div className="repository-warning" role="status">
@@ -241,6 +387,47 @@ export function RepositoryTab({
             </details>
           )}
         </div>
+      )}
+
+      {apiEnabled && (
+        <section className="repository-history" aria-label="Histórico de repositórios">
+          <div className="repository-history-heading">
+            <span className="detail-label">HISTÓRICO DE REPOSITÓRIOS</span>
+            {loadingHistory && <LoaderCircle className="spin" size={14} />}
+          </div>
+          {history.length > 0 ? (
+            <div className="repository-history-list">
+              {history.map((item) => {
+                const total = Object.values(item.countsBySeverity).reduce(
+                  (acc, value) => acc + (value ?? 0),
+                  0,
+                );
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`repository-history-item ${analysis?.id === item.id ? "is-active" : ""}`}
+                    onClick={() => void openHistoryItem(item.id)}
+                  >
+                    <Clock3 size={14} />
+                    <span className="repository-history-name">
+                      <strong>{item.filename}</strong>
+                      <small>
+                        {item.filesAnalyzedCount} arquivos ·{" "}
+                        {new Date(item.createdAt).toLocaleString("pt-BR")}
+                      </small>
+                    </span>
+                    <span className="repository-history-count">{total} ocorrências</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="repository-history-empty">
+              Nenhuma análise de repositório registrada ainda.
+            </p>
+          )}
+        </section>
       )}
     </section>
   );

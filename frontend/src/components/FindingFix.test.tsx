@@ -24,11 +24,25 @@ describe("FindingFix", () => {
     );
 
     expect(markup).toContain("Copiar correção");
+    expect(markup).not.toContain("Aplicar correção");
     expect(markup).toContain("LINHA 4");
     expect(markup).toContain("ANTES");
     expect(markup).toContain("DEBUG = True");
     expect(markup).toContain("DEBUG = False");
     expect(markup).toContain("Mantenha a validação TLS habilitada.");
+  });
+
+  it("renderiza o botão Aplicar correção quando o callback é fornecido", () => {
+    const markup = renderToStaticMarkup(
+      createElement(FindingFix, {
+        fixes,
+        locations: [4, 8],
+        onApplyFix: () => true,
+      }),
+    );
+
+    expect(markup).toContain("Aplicar correção");
+    expect(markup).toContain("Copiar correção");
   });
 
   it("copia apenas a correção da ocorrência selecionada", async () => {

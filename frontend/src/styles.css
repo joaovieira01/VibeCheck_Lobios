@@ -9023,3 +9023,274 @@ html .marketing-shell .marketing-hero {
     font-size: clamp(32px, 8vw, 43px) !important;
   }
 }
+
+
+/* ---------- Componentes MVP: 1-clique fix, IA/SCA, Git URL e histórico de repositórios ---------- */
+.app-shell .dashboard-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.app-shell .finding-fix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-shell .finding-fix-apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid color-mix(in srgb, var(--lime) 45%, var(--line));
+  background: color-mix(in srgb, var(--lime) 14%, var(--surface-raised));
+  color: var(--text-strong);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.app-shell .finding-fix-apply:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--lime) 24%, var(--surface-raised));
+}
+
+.app-shell .finding-fix-apply.is-applied,
+.app-shell .finding-fix-apply:disabled {
+  opacity: 0.78;
+  cursor: default;
+}
+
+.app-shell .ai-verdict-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+.app-shell .ai-verdict-pill.confirmed {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+  color: var(--red);
+}
+
+.app-shell .ai-verdict-pill.false-positive {
+  border-color: color-mix(in srgb, var(--lime) 45%, var(--line));
+  color: var(--text-positive);
+}
+
+.app-shell .ai-verdict-pill.uncertain {
+  border-color: color-mix(in srgb, var(--orange) 45%, var(--line));
+  color: var(--orange);
+}
+
+.app-shell .finding-ai-triage {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: var(--border);
+  background: var(--surface-raised);
+}
+
+.app-shell .finding-ai-triage p {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: var(--fs-small);
+}
+
+.app-shell .sca-status-banner,
+.app-shell .fix-applied-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: var(--fs-small);
+}
+
+.app-shell .sca-status-banner > span,
+.app-shell .fix-applied-banner > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-shell .fix-applied-banner {
+  border-color: color-mix(in srgb, var(--lime) 40%, var(--line));
+}
+
+.app-shell .ai-findings-panel {
+  margin-top: 18px;
+  border: var(--border);
+  background: var(--surface);
+  padding: 18px;
+}
+
+.app-shell .ai-findings-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.app-shell .ai-finding-card {
+  padding: 14px;
+  border: var(--border);
+  background: var(--surface-raised);
+}
+
+.app-shell .ai-finding-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.app-shell .ai-finding-card-head span,
+.app-shell .ai-finding-card small {
+  color: var(--text-mono);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.app-shell .ai-finding-card p {
+  margin: 0 0 6px;
+  font-size: var(--fs-small);
+  color: var(--subtle);
+}
+
+.app-shell .repository-mode-tabs {
+  display: inline-flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.app-shell .repository-mode-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: var(--border);
+  background: var(--surface-raised);
+  color: var(--subtle);
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+
+.app-shell .repository-mode-tabs button.selected {
+  border-color: var(--purple);
+  color: var(--text-strong);
+  background: color-mix(in srgb, var(--purple) 14%, var(--surface-raised));
+}
+
+.app-shell .repository-git-form {
+  display: grid;
+  gap: 12px;
+  flex: 1;
+}
+
+.app-shell .repository-git-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.app-shell .repository-git-field {
+  display: grid;
+  gap: 6px;
+}
+
+.app-shell .repository-git-field span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-mono);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.app-shell .repository-git-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: var(--border);
+  background: var(--surface-raised);
+  color: var(--text-strong);
+  font-size: var(--fs-small);
+}
+
+.app-shell .repository-history {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: var(--border);
+}
+
+.app-shell .repository-history-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.app-shell .repository-history-list {
+  display: grid;
+  gap: 8px;
+}
+
+.app-shell .repository-history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: var(--border);
+  background: var(--surface-raised);
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-shell .repository-history-item:hover,
+.app-shell .repository-history-item.is-active {
+  border-color: var(--purple);
+  background: var(--surface-hover);
+}
+
+.app-shell .repository-history-name {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.app-shell .repository-history-name strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-strong);
+  font-size: var(--fs-small);
+}
+
+.app-shell .repository-history-name small,
+.app-shell .repository-history-count,
+.app-shell .repository-history-empty {
+  color: var(--text-mono);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .app-shell .repository-git-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

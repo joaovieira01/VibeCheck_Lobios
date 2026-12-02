@@ -8,6 +8,9 @@ const service: RepositoryAnalysisService = {
   async analyzeRepository() {
     throw new Error("Não esperado neste teste.");
   },
+  async analyzeGitRepository() {
+    throw new Error("Não esperado neste teste.");
+  },
   async getRepositoryHistory() {
     return [];
   },
@@ -27,13 +30,15 @@ describe("RepositoryTab", () => {
     expect(markup).toContain('accept=".zip,application/zip"');
   });
 
-  it("apresenta o envio e o limite padrão quando a API está disponível", () => {
+  it("apresenta envio ZIP, opção de URL Git e histórico quando a API está disponível", () => {
     const markup = renderToStaticMarkup(
       createElement(RepositoryTab, { apiEnabled: true, service }),
     );
 
     expect(markup).toContain("Escolher arquivo ZIP");
     expect(markup).toContain("Limite padrão: 25 MB");
+    expect(markup).toContain("URL Git (GitHub / GitLab)");
+    expect(markup).toContain("HISTÓRICO DE REPOSITÓRIOS");
     expect(markup).toContain("Analisar repositório");
     expect(markup).not.toContain("A análise de repositório precisa de uma sessão autenticada");
   });
