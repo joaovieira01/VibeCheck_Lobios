@@ -36,9 +36,10 @@ Ferramenta de auditoria de segurança para código gerado por IA e escrito com p
 - A checagem online opcional de vulnerabilidades de dependências roda apenas no backend.
 
 **Contas e histórico**
-- Cadastro e login pela API.
+- Cadastro, login, restauração de sessão e recuperação de senha pela API.
 - Histórico de análises persistido no banco.
-- Aba Repositório para upload ZIP e histórico, pelas rotas `/api/repositories/analyses`; requer login e permite 5 análises por usuário/hora.
+- Aba Repositório para upload ZIP, análise direta por URL HTTPS do GitHub/GitLab (`/api/repositories/git-analyses`) e histórico da conta; requer login e permite 5 análises por usuário/hora.
+- Aplicação de correções sugeridas em um clique diretamente no editor de código.
 - Modo local: sem `VITE_API_URL`, a análise roda no navegador e o código não é enviado a nenhum servidor.
 
 **Automação**
@@ -299,6 +300,10 @@ As amostras e o gabarito usados nas métricas estão em `backend/tests/samples/`
 │   ├── scripts/           revisão de PRs, métricas e scan_file.py
 │   └── tests/             testes, corpus golden e amostras
 ├── frontend/              React + TypeScript + Vite
+│   └── src/
+│       ├── components/    visões modulares, editor de código, fixes e repositório
+│       ├── services/      scanner local, cliente HTTP da API e exportação PDF
+│       └── utils/         métricas de severidade e aplicação de patches 1-clique
 ├── database/schema.sql    criação do banco e do usuário MySQL
 ├── docs/PROGRESS.md       histórico de evolução e métricas
 ├── .github/workflows/     CI (testes) e revisão automática de Pull Requests
@@ -332,14 +337,16 @@ Para relatar uma vulnerabilidade, os controles implementados e o checklist de ho
 - As metas de taxa de falsos positivos e de tempo de análise por repositório ainda não foram medidas em repositórios reais.
 
 **Próximos passos**
-- [ ] Tela de recuperação de senha no frontend (os endpoints do backend já existem e exigem SMTP).
-- [ ] IA na revisão de Pull Requests e na interface.
-- [x] Sugestões determinísticas de correção nos achados suportados.
+- [x] Tela de recuperação de senha e restauração de sessão no frontend (exige SMTP no servidor para envio de e-mail).
+- [x] Exibição da triagem por IA, status de dependências (SCA) e histórico de repositórios na interface.
+- [x] Análise direta de repositórios GitHub e GitLab por URL HTTPS (`/api/repositories/git-analyses`).
+- [x] Aplicação de correções sugeridas em um clique no editor e cópia nas demais visões.
 - [x] Integração via CI/CLI com GitLab e Bitbucket (relatório como artefato; sem comentário inline).
+- [ ] IA integrada à revisão automática de Pull Requests.
 - [ ] Webhook ou app nativo com comentário inline no GitLab e Bitbucket.
 - [ ] Análise com contexto de fluxo de dados (motor SAST de código aberto).
 - [ ] Medição de falsos positivos e de desempenho em repositórios reais.
-- [ ] Configuração de deploy de produção para backend e banco.
+- [ ] Configuração de deploy de produção dedicada (Docker/Nginx além do Blueprint Render).
 
 ## Referências
 

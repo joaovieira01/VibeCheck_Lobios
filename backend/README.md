@@ -67,6 +67,7 @@ Docker: `docker build -t vibecheck-api . && docker run -p 8000:8000 -v vibecheck
 | GET | `/api/analyses/{id}` | Bearer | Uma análise (só se for do usuário) |
 | DELETE | `/api/analyses` | Bearer | Limpa o histórico do usuário (204) |
 | POST | `/api/repositories/analyses` | Bearer | Envia ZIP, analisa e salva (201); limite padrão de 25 MB e 5 análises por usuário/hora |
+| POST | `/api/repositories/git-analyses` | Bearer | Baixa e analisa repositório GitHub/GitLab via HTTPS (`repoUrl`, `ref?`, `accessToken?` nunca persistido); proteção contra SSRF e limite padrão de 25 MB |
 | GET | `/api/repositories/analyses` | Bearer | Histórico resumido de repositórios do usuário |
 | GET | `/api/repositories/analyses/{id}` | Bearer | Detalhes de uma análise de repositório do usuário |
 
@@ -124,9 +125,10 @@ separadas. O backend usa o formato OpenAI-compatible com a biblioteca padrão,
 sem SDKs de fornecedor ou dependências adicionais. O código é enviado ao
 endpoint selecionado somente quando a IA está habilitada.
 
-Os resultados da IA são retornados pela API/CLI, mas ainda não são apresentados
-em uma tela própria no frontend. A tela de recuperação de senha também não está
-implementada; os endpoints existem.
+Os resultados da IA (`aiSummary`, `aiVerdict`, `aiFindings`) e o status de SCA
+(`onlineDependencyCheck`) são retornados pela API e exibidos na interface do frontend.
+A tela de solicitação e confirmação de recuperação de senha também está conectada ao
+frontend via `/#reset_token=...`.
 
 Exemplos **a confirmar** (endpoints e modelos podem mudar; confira a documentação
 vigente e os termos do provedor):

@@ -25,6 +25,11 @@ from .ai.provider import (
 from .ai.triage import AIAnalyzer, AIProvider, triage_findings
 from .deps import check_dependencies, online_dependencies_enabled
 from .errors import ApiError
+from .git_archive import (
+    ArchiveDownloader,
+    UrllibArchiveDownloader,
+    parse_git_repo_url,
+)
 from .repo_scan import RepositoryScanError, scan_repository
 from .scanner import ScanTimeout, scan_source
 
@@ -237,27 +242,8 @@ def _compact_size(payload: dict[str, Any]) -> int:
     )
 
 
-def run_repository_analysis(
-    filename: str,
-    archive_base64: str,
-    *,
-    max_archive_bytes: int,
-) -> dict[str, Any]:
-    """Decodifica, analisa e limita o histórico de uma varredura de repositório."""
-    safe_filename = PurePosixPath(filename.replace("\\", "/")).name
-    if not safe_filename.casefold().endswith(".zip"):
-        raise ApiError(400, "Envie um arquivo ZIP válido.")
-
-    max_encoded_length = ((max_archive_bytes + 2) // 3) * 4
-    if len(archive_base64) > max_encoded_length:
-        raise ApiError(413, "O arquivo ZIP excede o limite configurado.")
-    try:
-        archive_bytes = base64.b64decode(archive_base64, validate=True)
-    except (binascii.Error, ValueError):
-        raise ApiError(400, "O conteúdo enviado não é um arquivo ZIP válido.") from None
-    if len(archive_bytes) > max_archive_bytes:
-        raise ApiError(413, "O arquivo ZIP excede o limite configurado.")
-
+def _scan_repository_archive(display_name: str, archive_bytes: bytes) -> dict[str, Any]:
+    """Extrai um ZIP em diretório temporário, executa o scanner e limita o payload."""
     try:
         with tempfile.TemporaryDirectory(prefix="vibecheck-upload-") as temporary:
             archive_path = Path(temporary) / "repository.zip"
@@ -281,7 +267,7 @@ def run_repository_analysis(
     analysis: dict[str, Any] = {
         "id": str(uuid.uuid4()),
         "analysisType": "repository",
-        "filename": safe_filename,
+        "filename": display_name,
         "createdAt": _iso_now(),
         "findingsByFile": {},
         "countsBySeverity": result["countsBySeverity"],
@@ -357,3 +343,48 @@ def run_repository_analysis(
             "O resultado é grande demais para ser salvo no histórico. Reduza o tamanho do repositório.",
         )
     return analysis
+
+
+def run_repository_analysis(
+    filename: str,
+    archive_base64: str,
+    *,
+    max_archive_bytes: int,
+) -> dict[str, Any]:
+    """Decodifica, analisa e limita o histórico de uma varredura de repositório."""
+    safe_filename = PurePosixPath(filename.replace("\\", "/")).name
+    if not safe_filename.casefold().endswith(".zip"):
+        raise ApiError(400, "Envie um arquivo ZIP válido.")
+
+    max_encoded_length = ((max_archive_bytes + 2) // 3) * 4
+    if len(archive_base64) > max_encoded_length:
+        raise ApiError(413, "O arquivo ZIP excede o limite configurado.")
+    try:
+        archive_bytes = base64.b64decode(archive_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise ApiError(400, "O conteúdo enviado não é um arquivo ZIP válido.") from None
+    if len(archive_bytes) > max_archive_bytes:
+        raise ApiError(413, "O arquivo ZIP excede o limite configurado.")
+
+    return _scan_repository_archive(safe_filename, archive_bytes)
+
+
+def run_git_repository_analysis(
+    repo_url: str,
+    ref: str | None = None,
+    access_token: str | None = None,
+    *,
+    max_archive_bytes: int,
+    timeout_seconds: float = 20.0,
+    downloader: ArchiveDownloader | None = None,
+) -> dict[str, Any]:
+    """Baixa o ZIP de um repositório GitHub/GitLab via URL segura e executa o scanner."""
+    parsed = parse_git_repo_url(repo_url, ref)
+    client = downloader or UrllibArchiveDownloader()
+    archive_bytes = client.download(
+        parsed,
+        access_token=access_token,
+        max_bytes=max_archive_bytes,
+        timeout_seconds=timeout_seconds,
+    )
+    return _scan_repository_archive(parsed.display_name, archive_bytes)

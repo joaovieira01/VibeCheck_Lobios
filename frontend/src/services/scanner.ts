@@ -468,3 +468,4 @@ export function scanSource(source: string, filename: string): {
 }
 
 export const scannerRuleCount = rules.length;
+export const TOTAL_RULES = rules.length;

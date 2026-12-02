@@ -18,6 +18,7 @@ Rotas (todas sob /api):
   GET    /api/analyses/{id}                   uma análise do histórico
   DELETE /api/analyses                        limpa o histórico do usuário
   POST   /api/repositories/analyses           analisa um ZIP e grava o resultado
+  POST   /api/repositories/git-analyses       baixa e analisa um repositório GitHub/GitLab
   GET    /api/repositories/analyses            histórico de repositórios
   GET    /api/repositories/analyses/{id}       detalhes de uma análise de repositório
 
@@ -43,6 +44,7 @@ from .auth import AuthManager
 from .config import Settings, get_settings
 from .db import Database
 from .errors import ApiError
+from .git_archive import ArchiveDownloader
 from .mailer import Mailer, build_mailer
 from .ratelimit import RateLimiter
 from .scanner import RULES
@@ -51,6 +53,7 @@ from .schemas import (
     AnalysisRequest,
     AuthOut,
     Credentials,
+    GitRepositoryAnalysisRequest,
     HealthOut,
     MessageOut,
     ResetConfirm,
@@ -61,7 +64,11 @@ from .schemas import (
     RepositoryAnalysisRequest,
     UserOut,
 )
-from .service import run_analysis, run_repository_analysis
+from .service import (
+    run_analysis,
+    run_git_repository_analysis,
+    run_repository_analysis,
+)
 from .storage import AnalysisStore
 
 logger = logging.getLogger("vibecheck")
@@ -152,7 +159,11 @@ def ensure_state(application: FastAPI) -> None:
         application.state._vibecheck_initialized = True
 
 
-def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    mailer: Mailer | None = None,
+    archive_downloader: ArchiveDownloader | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
     mailer = mailer or build_mailer(settings)
     max_body = settings.max_source_bytes * _BODY_LIMIT_FACTOR + 4096
@@ -430,6 +441,31 @@ def create_app(settings: Settings | None = None, mailer: Mailer | None = None) -
                 body.filename,
                 body.archive_base64,
                 max_archive_bytes=settings.max_repo_zip_bytes,
+            )
+            analysis_store().save(user["id"], analysis)
+            return analysis
+
+        return await run_in_threadpool(analyze_and_store)
+
+    @app.post(
+        "/api/repositories/git-analyses",
+        response_model=RepositoryAnalysisOut,
+        response_model_exclude_unset=True,
+        status_code=201,
+    )
+    async def create_git_repository_analysis(
+        body: GitRepositoryAnalysisRequest, user: User
+    ) -> dict[str, Any]:
+        if not repository_analysis_limit.hit(user["id"]):
+            raise too_many(60 * 60)
+
+        def analyze_and_store() -> dict[str, Any]:
+            analysis = run_git_repository_analysis(
+                body.repo_url,
+                body.ref,
+                body.access_token,
+                max_archive_bytes=settings.max_repo_zip_bytes,
+                downloader=archive_downloader,
             )
             analysis_store().save(user["id"], analysis)
             return analysis
