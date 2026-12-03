@@ -1,9 +1,9 @@
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Eye,
-  Layers3,
   ScanLine,
   Search,
   ShieldAlert,
@@ -62,37 +62,35 @@ export function OwaspPanel({
   return (
     <section className="workspace-card coverage-section">
       <div className="coverage-hero">
-        <div className="coverage-hero-copy">
-          <div className="eyebrow welcome-eyebrow">
-            <span className="eyebrow-spark"><Layers3 size={12} /></span>
-            REFERÊNCIA DE SEGURANÇA
-          </div>
-          <h2>OWASP Top 10 <span className="heading-year">2025</span></h2>
+        <div>
+          <span className="eyebrow eyebrow-accent">REFERÊNCIA DE SEGURANÇA</span>
+          <h2>OWASP Top 10:2025</h2>
           <p>
-            Entenda o que cada categoria cobre, quais sinais apareceram na análise
-            e onde uma revisão humana ainda é importante.
+            Mapeamento das regras para as 10 categorias OWASP e onde a revisão humana continua essencial.
           </p>
         </div>
-        <button className="btn button-secondary coverage-back-button" onClick={onBack} type="button">
-          <ArrowRight className="coverage-back-icon" size={14} /> Voltar à análise
+        <button className="btn btn-secondary" onClick={onBack} type="button">
+          <ArrowLeft size={14} /> Voltar à análise
         </button>
       </div>
 
       <div className="coverage-overview" aria-label="Resumo da cobertura OWASP">
-        <article className={`coverage-overview-card ${hasAnalysis && flaggedCategories ? "coverage-overview-risk" : ""}`}>
-          <span className="coverage-overview-icon"><ShieldAlert size={16} /></span>
-          <span className="coverage-overview-copy">
+        <article className="coverage-overview-card">
+          <ShieldAlert size={16} />
+          <div className="coverage-overview-copy">
             <small>{hasAnalysis ? "CATEGORIAS COM SINAIS" : "ANÁLISE NECESSÁRIA"}</small>
-            <strong>{hasAnalysis ? `${flaggedCategories}` : "—"}<span>{hasAnalysis ? ` / ${owaspCategories.length}` : ""}</span></strong>
+            <strong>{hasAnalysis ? `${flaggedCategories} / ${owaspCategories.length}` : "—"}</strong>
+          </div>
+          <span className="coverage-overview-note">
+            {hasAnalysis ? `${occurrenceCount} ocorrência(s)` : "Aguardando análise"}
           </span>
-          <span className="coverage-overview-note">{hasAnalysis ? `${occurrenceCount} ocorrência(s)` : "Aguardando análise de código"}</span>
         </article>
         <article className="coverage-overview-card">
-          <span className="coverage-overview-icon"><Eye size={16} /></span>
-          <span className="coverage-overview-copy">
+          <Eye size={16} />
+          <div className="coverage-overview-copy">
             <small>REVISÃO HUMANA</small>
-            <strong>{manualReviewCount}<span> categoria</span></strong>
-          </span>
+            <strong>{manualReviewCount} categoria</strong>
+          </div>
           <span className="coverage-overview-note">Design inseguro</span>
         </article>
       </div>
@@ -100,13 +98,13 @@ export function OwaspPanel({
       {hasAnalysis && (
         <div className="coverage-progress" aria-label={`${flaggedCategories} de 10 categorias com sinais`}>
           <div className="coverage-progress-copy">
-            <strong>Visão desta análise</strong>
-            <span>{flaggedCategories} de {owaspCategories.length} categorias têm sinais correspondentes às regras atuais.</span>
+            <strong>Cobertura nesta análise</strong>
+            <span>{flaggedCategories} de {owaspCategories.length} categorias com sinais detectados.</span>
           </div>
           <div className="coverage-progress-track">
             <span style={{ width: `${(flaggedCategories / owaspCategories.length) * 100}%` }} />
           </div>
-          <strong className="coverage-progress-value">{Math.round((flaggedCategories / owaspCategories.length) * 100)}%</strong>
+          <strong>{Math.round((flaggedCategories / owaspCategories.length) * 100)}%</strong>
         </div>
       )}
 
@@ -119,7 +117,11 @@ export function OwaspPanel({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          {search && <button type="button" aria-label="Limpar busca OWASP" onClick={() => setSearch("")}><X size={13} /></button>}
+          {search && (
+            <button type="button" aria-label="Limpar busca OWASP" onClick={() => setSearch("")}>
+              <X size={13} />
+            </button>
+          )}
         </label>
         <div className="coverage-filter-tabs" role="group" aria-label="Filtrar categorias OWASP">
           {([
@@ -142,7 +144,7 @@ export function OwaspPanel({
 
       {filteredCategories.length ? (
         <div className="owasp-grid">
-          {filteredCategories.map((category, index) => {
+          {filteredCategories.map((category) => {
             const categoryFindings = categoryCounts.get(category.id) ?? [];
             const occurrenceCountForCategory = categoryFindings.reduce(
               (total, finding) => total + finding.locations.length,
@@ -152,11 +154,10 @@ export function OwaspPanel({
               <article
                 className={`owasp-card ${categoryFindings.length ? "has-findings" : ""}`}
                 key={category.id}
-                style={{ animationDelay: `${Math.min(index, 9) * 25}ms` }}
               >
                 <div className="owasp-card-top">
                   <span className="owasp-id">{category.id}</span>
-                  <span className={`owasp-status ${categoryFindings.length ? "flagged" : hasAnalysis ? "review" : "pending"}`}>
+                  <span className={`owasp-status ${categoryFindings.length ? "flagged" : ""}`}>
                     {categoryFindings.length
                       ? `${occurrenceCountForCategory} sinal(is)`
                       : hasAnalysis
@@ -168,9 +169,9 @@ export function OwaspPanel({
                 <p className="owasp-card-english">{category.name}</p>
                 <p className="owasp-card-guidance">{category.guidance}</p>
                 <div className="owasp-card-meta">
-                  <span className={`owasp-method ${category.automated ? "automated" : "manual"}`}>
+                  <span className="owasp-method">
                     {category.automated ? <ScanLine size={12} /> : <Eye size={12} />}
-                    {category.automated ? "Heurísticas + revisão contextual" : "Requer revisão manual"}
+                    {category.automated ? "Heurísticas + contexto" : "Requer revisão manual"}
                   </span>
                   <a
                     className="owasp-external-link"
@@ -195,7 +196,9 @@ export function OwaspPanel({
                         <small>{finding.locations.length === 1 ? `linha ${finding.locations[0]}` : `${finding.locations.length} linhas`}</small>
                       </div>
                     ))}
-                    {categoryFindings.length > 3 && <span className="owasp-more-findings">+{categoryFindings.length - 3} categoria(s) de achado</span>}
+                    {categoryFindings.length > 3 && (
+                      <span className="owasp-more-findings">+{categoryFindings.length - 3} categoria(s)</span>
+                    )}
                     <button className="owasp-view-findings" type="button" onClick={() => onViewFindings(category.id)}>
                       Abrir relatório da análise <ArrowRight size={13} />
                     </button>
@@ -210,7 +213,9 @@ export function OwaspPanel({
           <Search size={19} />
           <strong>Nenhuma categoria encontrada</strong>
           <span>Ajuste a busca ou escolha outro filtro.</span>
-          <button type="button" onClick={() => { setSearch(""); setFilter("all"); }}>Limpar filtros</button>
+          <button className="btn btn-secondary btn-sm" type="button" onClick={() => { setSearch(""); setFilter("all"); }}>
+            Limpar filtros
+          </button>
         </div>
       )}
 
@@ -218,14 +223,15 @@ export function OwaspPanel({
         <AlertTriangle size={16} />
         <span>
           <strong>Importante sobre a cobertura</strong>
-          “Sem sinal” significa que as regras atuais não encontraram um padrão correspondente neste arquivo. Algumas categorias exigem contexto de arquitetura ou análise de fluxo adicional.
+          “Sem sinal” indica que as regras atuais não encontraram padrão correspondente neste arquivo; decisões de arquitetura ainda exigem revisão manual.
         </span>
       </div>
+
       <div className="coverage-resources">
-        <span>REFERÊNCIAS PARA APROFUNDAR</span>
+        <span>REFERÊNCIAS OFICIAIS</span>
         <div className="source-links">
           <a href="https://top10.owasp.org/2025/" target="_blank" rel="noreferrer">
-            OWASP Top 10 oficial <ArrowUpRight size={13} />
+            OWASP Top 10 <ArrowUpRight size={13} />
           </a>
           <a href="https://owasp.org/www-project-benchmark/" target="_blank" rel="noreferrer">
             OWASP Benchmark <ArrowUpRight size={13} />

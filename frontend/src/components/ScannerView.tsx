@@ -2,33 +2,25 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
-  ArrowUpRight,
   BadgeCheck,
   Bug,
   Check,
   Code2,
   FileCode2,
   FileDown,
-  FileSearch,
-  Gauge,
   Layers3,
   LockKeyhole,
   PackageCheck,
   Radar,
   RefreshCw,
   ScanLine,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
   Sparkles,
   Upload,
   X,
-  Zap,
 } from "lucide-react";
 import type { ChangeEvent, DragEvent, FormEvent, RefObject } from "react";
 import { owaspCategories } from "../data/owasp";
 import { sampleSources } from "../data/sampleSources";
-import { isApiMode } from "../services/analysisService";
 import { TOTAL_RULES } from "../services/scanner";
 import type { Analysis, AnalysisInput, Finding, SuggestedFix } from "../types";
 import {
@@ -36,7 +28,6 @@ import {
   findingOccurrences,
   scoreFor,
 } from "../utils/analysisMetrics";
-import { IconBadge } from "./Brand";
 import { CodeEditor } from "./CodeEditor";
 import { FindingRow } from "./FindingRow";
 
@@ -45,8 +36,8 @@ export type InputMode = "paste" | "file";
 const MAX_BATCH_FILES = 20;
 
 /**
- * Workspace principal de análise de arquivos individuais e em lote (até 20 arquivos),
- * com editor integrado, aplicação de correções em um clique e resultados de IA/SCA.
+ * Workspace de análise de código individual e em lote (até 20 arquivos),
+ * com editor integrado, correção em um clique e resultados de IA/SCA.
  */
 export function ScannerView({
   mode,
@@ -67,8 +58,6 @@ export function ScannerView({
   isScanning,
   batchProgress,
   error,
-  historyScans,
-  totalFindings,
   latestScan,
   analysis,
   batchResults,
@@ -106,8 +95,6 @@ export function ScannerView({
   isScanning: boolean;
   batchProgress: { current: number; total: number; filename: string } | null;
   error: string;
-  historyScans: number;
-  totalFindings: number;
   latestScan: Analysis | undefined;
   analysis: Analysis | null;
   batchResults: Analysis[];
@@ -140,82 +127,20 @@ export function ScannerView({
 
   return (
     <>
-      <section className="welcome-row">
-        <div className="welcome-copy">
-          <div className="eyebrow welcome-eyebrow">
-            <span className="eyebrow-spark"><Sparkles size={12} /></span>
-            APPLICATION SECURITY WORKSPACE
-          </div>
-          <h1>
-            Código melhor.<br />
-            <span>Menos risco.</span>
-          </h1>
-          <p>
-            Encontre sinais de vulnerabilidade, entenda o impacto e aplique
-            correções antes de enviar para produção.
-          </p>
-          <div className="welcome-tags">
-            <span>
-              <ShieldCheck size={13} />{" "}
-              {isApiMode ? "Análise via API com histórico salvo" : "Análise privada no navegador"}
-            </span>
-            <span><Zap size={13} /> {analysis?.rulesRun ?? TOTAL_RULES} regras ativas</span>
-          </div>
+      <header className="page-header">
+        <div>
+          <span className="eyebrow eyebrow-accent">AUDITORIA DE CÓDIGO</span>
+          <h1>Análise de arquivos e trechos</h1>
+          <p>Envie até {MAX_BATCH_FILES} arquivos por lote ou edite código diretamente para correção imediata.</p>
         </div>
-        <div className="welcome-visual" aria-hidden="true">
-          <div className="visual-orbit orbit-one" />
-          <div className="visual-orbit orbit-two" />
-          <div className="visual-cross cross-a" />
-          <div className="visual-cross cross-b" />
-          <div className="visual-core">
-            <div className="visual-core-inner">
-              <ShieldCheck size={43} strokeWidth={1.3} />
-            </div>
-          </div>
-          <span className="visual-chip chip-a"><LockKeyhole size={13} /> secure</span>
-          <span className="visual-chip chip-b"><Activity size={13} /> scanning</span>
-          <span className="visual-glow" />
-        </div>
-      </section>
+        <span className="page-header-meta">
+          {analysis?.rulesRun ?? TOTAL_RULES} regras ativas · limite 1 MB
+        </span>
+      </header>
 
-      <section className="metric-strip" aria-label="Resumo do scanner">
-        <div className="metric-tile">
-          <IconBadge tone="violet"><FileSearch size={17} /></IconBadge>
-          <div>
-            <span>{isApiMode ? "ANÁLISES NA CONTA" : "ANÁLISES NESTE NAVEGADOR"}</span>
-            <strong>{historyScans}</strong>
-          </div>
-          <span className="metric-caption">{isApiMode ? "histórico persistido" : "histórico local"}</span>
-        </div>
-        <div className="metric-tile">
-          <IconBadge tone="red"><ShieldAlert size={17} /></IconBadge>
-          <div><span>ACHADOS REGISTRADOS</span><strong>{totalFindings}</strong></div>
-          <span className="metric-caption">todas as análises</span>
-        </div>
-        <div className="metric-tile">
-          <IconBadge tone="lime"><Gauge size={17} /></IconBadge>
-          <div>
-            <span>ÚLTIMO ÍNDICE</span>
-            <strong>{latestScan ? scoreFor(latestScan) : "—"}<small>{latestScan ? "/100" : ""}</small></strong>
-          </div>
-          <span className="metric-caption">{latestScan ? latestScan.filename : "aguardando primeira análise"}</span>
-        </div>
-      </section>
-
-      <section className="workspace-grid row g-3 align-items-start">
-        <div className="col-12 col-xl-8">
-          <div className="workspace-card scan-card">
-            <div className="card-heading">
-              <div>
-                <div className="eyebrow">NOVO SCAN</div>
-                <h2>Vamos revisar seu código?</h2>
-                <p>Escolha até {MAX_BATCH_FILES} arquivos ou cole o trecho no editor.</p>
-              </div>
-              <span className="privacy-chip">
-                <LockKeyhole size={12} /> {isApiMode ? "API" : "LOCAL"}
-              </span>
-            </div>
-
+      <section className="scanner-grid">
+        <div className="workspace-card">
+          <div className="scanner-toolbar">
             <div className="input-tabs" role="tablist" aria-label="Origem do código">
               <button
                 type="button"
@@ -224,7 +149,7 @@ export function ScannerView({
                 className={mode === "file" ? "selected" : ""}
                 onClick={() => onModeChange("file")}
               >
-                <Upload size={15} /> Enviar arquivo
+                <Upload size={14} /> Enviar arquivos
               </button>
               <button
                 type="button"
@@ -233,174 +158,154 @@ export function ScannerView({
                 className={mode === "paste" ? "selected" : ""}
                 onClick={() => onModeChange("paste")}
               >
-                <Code2 size={15} /> Colar código
+                <Code2 size={14} /> Colar código
               </button>
-              <span className="input-limit">1 MB / ARQUIVO</span>
             </div>
 
-            <form onSubmit={onSubmit}>
-              {mode === "file" ? (
-                <div
-                  className={`dropzone ${dragging ? "drag-active" : ""} ${filename ? "file-loaded" : ""}`}
-                  onDragEnter={(event) => { event.preventDefault(); onDraggingChange(true); }}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDragLeave={(event) => {
-                    if (event.currentTarget === event.target) onDraggingChange(false);
-                  }}
-                  onDrop={onDrop}
-                >
-                  <input
-                    ref={fileInput}
-                    className="file-input-hidden"
-                    type="file"
-                    multiple
-                    accept=".py,.js,.jsx,.ts,.tsx,.json,.txt,.php,.java,.go,.rb,.cs,.c,.cpp,.html,.sql,.yml,.yaml"
-                    onChange={onFileChange}
-                    aria-label="Selecionar arquivos de código"
-                  />
-                  {selectedFiles.length ? (
-                    <div className="loaded-files">
-                      <div className="loaded-files-heading">
-                        <strong>{selectedFiles.length} arquivo(s) selecionado(s)</strong>
-                        <button className="browse-button" type="button" onClick={() => fileInput.current?.click()}>
-                          Substituir seleção
-                        </button>
-                      </div>
-                      {selectedFiles.map((file, index) => (
-                        <div className="loaded-file" key={`${file.filename}-${index}`}>
-                          <div className="loaded-file-icon"><FileCode2 size={18} /></div>
-                          <div className="loaded-file-copy">
-                            <strong>{file.filename}</strong>
-                            <span>{file.source.split(/\r?\n/).length.toLocaleString("pt-BR")} linhas · pronto para análise</span>
-                          </div>
-                          <button
-                            type="button"
-                            className="icon-button remove-file"
-                            aria-label={`Remover ${file.filename}`}
-                            onClick={() => onRemoveFile(index)}
-                          >
-                            <X size={16} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <>
-                      <div className="upload-icon"><Upload size={22} /></div>
-                      <strong>Arraste seus arquivos até aqui</strong>
-                      <span>
-                        ou{" "}
-                        <button className="browse-button" type="button" onClick={() => fileInput.current?.click()}>
-                          escolha no computador
-                        </button>
-                      </span>
-                      <small>Até {MAX_BATCH_FILES} arquivos · limite de 1 MB por arquivo</small>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div className="code-editor">
-                  <div className="editor-topbar">
-                    <div className="editor-dots"><i /><i /><i /></div>
-                    <input
-                      className="filename-input"
-                      aria-label="Nome do arquivo"
-                      value={filename}
-                      onChange={(event) => onFilenameChange(event.target.value)}
-                      placeholder="nome-do-arquivo.py"
-                      maxLength={120}
-                    />
-                    <span className="editor-language">{filename.split(".").pop()?.toUpperCase() || "CODE"}</span>
-                  </div>
-                  <CodeEditor
-                    filename={filename}
-                    source={source}
-                    onChange={onSourceChange}
-                  />
-                  <div className="editor-footer">
-                    <span>
-                      <span className="editor-live-dot" />{" "}
-                      {isApiMode ? "CONECTADO À API · HISTÓRICO ATIVO" : "LOCAL · NENHUM ENVIO EXTERNO"}
-                    </span>
-                    <span>{source.length.toLocaleString("pt-BR")} / 1.000.000 caracteres</span>
-                  </div>
-                </div>
-              )}
-
-              {error && <div className="error-notice" role="alert"><AlertTriangle size={15} /> {error}</div>}
-
-              <div className="scan-controls">
-                <span className="scan-note">
-                  <Shield size={14} />{" "}
-                  {isApiMode ? "Código enviado à API configurada para auditoria." : "Seu código permanece neste dispositivo."}
-                </span>
-                <button className="btn button-primary scan-button" type="submit" disabled={isScanning}>
-                  {isScanning
-                    ? <><RefreshCw size={16} className="spin" /> Analisando</>
-                    : <><ScanLine size={16} /> Iniciar análise <ArrowRight size={15} /></>}
-                </button>
-              </div>
-            </form>
-
-            <div className="demo-divider"><span>OU CARREGUE UM EXEMPLO VULNERÁVEL</span></div>
-            <div className="demo-buttons">
-              <button type="button" onClick={() => onUseSample("python")}>
-                <span className="language-icon python-icon">Py</span> Exemplo Python <ArrowUpRight size={13} />
-              </button>
-              <button type="button" onClick={() => onUseSample("javascript")}>
-                <span className="language-icon js-icon">JS</span> Exemplo JavaScript <ArrowUpRight size={13} />
-              </button>
+            <div className="scanner-samples">
+              <span>EXEMPLOS:</span>
+              <button type="button" onClick={() => onUseSample("python")}>app.py</button>
+              <button type="button" onClick={() => onUseSample("javascript")}>server.js</button>
             </div>
           </div>
-        </div>
 
-        <div className="col-12 col-xl-4">
-          <aside className="side-insights">
-            <div className="insight-card score-card">
-              <div className="insight-heading"><span>POSTURA DE SEGURANÇA</span><Activity size={15} /></div>
-              <div className="score-display">
-                <div className={`score-ring ${latestScan && scoreFor(latestScan) < 50 ? "score-risk" : ""}`}>
-                  <span>{latestScan ? scoreFor(latestScan) : "—"}</span>
-                  {latestScan && <small>/100</small>}
+          <form onSubmit={onSubmit}>
+            {mode === "file" ? (
+              <div
+                className={`dropzone ${dragging ? "drag-active" : ""}`}
+                onDragEnter={(event) => { event.preventDefault(); onDraggingChange(true); }}
+                onDragOver={(event) => event.preventDefault()}
+                onDragLeave={(event) => {
+                  if (event.currentTarget === event.target) onDraggingChange(false);
+                }}
+                onDrop={onDrop}
+              >
+                <input
+                  ref={fileInput}
+                  className="file-input-hidden"
+                  type="file"
+                  multiple
+                  accept=".py,.js,.jsx,.ts,.tsx,.json,.txt,.php,.java,.go,.rb,.cs,.c,.cpp,.html,.sql,.yml,.yaml"
+                  onChange={onFileChange}
+                  aria-label="Selecionar arquivos de código"
+                />
+                {selectedFiles.length ? (
+                  <div className="loaded-files">
+                    <div className="loaded-files-heading">
+                      <strong>{selectedFiles.length} arquivo(s) selecionado(s)</strong>
+                      <button className="browse-button" type="button" onClick={() => fileInput.current?.click()}>
+                        Substituir seleção
+                      </button>
+                    </div>
+                    {selectedFiles.map((file, index) => (
+                      <div className="loaded-file" key={`${file.filename}-${index}`}>
+                        <div className="loaded-file-icon"><FileCode2 size={16} /></div>
+                        <div className="loaded-file-copy">
+                          <strong>{file.filename}</strong>
+                          <span>{file.source.split(/\r?\n/).length.toLocaleString("pt-BR")} linhas</span>
+                        </div>
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label={`Remover ${file.filename}`}
+                          onClick={() => onRemoveFile(index)}
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <div className="upload-icon"><Upload size={20} /></div>
+                    <strong>Arraste seus arquivos até aqui</strong>
+                    <span>
+                      ou{" "}
+                      <button className="browse-button" type="button" onClick={() => fileInput.current?.click()}>
+                        escolha no computador
+                      </button>
+                    </span>
+                    <small>Até {MAX_BATCH_FILES} arquivos · máximo 1 MB por arquivo</small>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="code-editor">
+                <div className="editor-topbar">
+                  <input
+                    className="filename-input"
+                    aria-label="Nome do arquivo"
+                    value={filename}
+                    onChange={(event) => onFilenameChange(event.target.value)}
+                    placeholder="nome-do-arquivo.py"
+                    maxLength={120}
+                  />
+                  <span className="editor-language">{filename.split(".").pop()?.toUpperCase() || "CODE"}</span>
                 </div>
-                <div className="score-explainer">
-                  <strong>{latestScan ? "Último resultado" : "Pronto para começar"}</strong>
-                  <span>{latestScan ? `${findingOccurrences(latestScan)} achado(s) detectado(s)` : "Sua análise aparecerá aqui"}</span>
+                <CodeEditor
+                  filename={filename}
+                  source={source}
+                  onChange={onSourceChange}
+                />
+                <div className="editor-footer">
+                  <span>{source.split(/\r?\n/).length.toLocaleString("pt-BR")} linhas</span>
+                  <span>{source.length.toLocaleString("pt-BR")} / 1.000.000 caracteres</span>
                 </div>
               </div>
-              <div className="mini-meter"><span style={{ width: `${latestScan ? scoreFor(latestScan) : 0}%` }} /></div>
-              <div className="score-range"><span>RISCO ALTO</span><span>MAIS SEGURO</span></div>
-            </div>
+            )}
 
-            <div className="insight-card quick-card">
-              <div className="insight-heading"><span>BASE DE VERIFICAÇÃO</span><Radar size={15} /></div>
-              <div className="quick-rule-list">
-                <div><span className="quick-icon"><Bug size={14} /></span><span>Injeção e execução</span><Check size={14} /></div>
-                <div><span className="quick-icon"><LockKeyhole size={14} /></span><span>Segredos e autenticação</span><Check size={14} /></div>
-                <div><span className="quick-icon"><Layers3 size={14} /></span><span>OWASP Top 10:2025</span><Check size={14} /></div>
+            {error && (
+              <div className="error-notice" role="alert" style={{ marginTop: 12 }}>
+                <AlertTriangle size={15} /> {error}
               </div>
-              <button className="text-link" type="button" onClick={onOpenCoverage}>
-                Ver mapa OWASP completo <ArrowRight size={13} />
+            )}
+
+            <div className="scan-controls">
+              <span className="scan-note">Mapeamento CWE + OWASP Top 10:2025</span>
+              <button className="btn btn-primary" type="submit" disabled={isScanning}>
+                {isScanning
+                  ? <><RefreshCw size={15} className="spin" /> Analisando...</>
+                  : <><ScanLine size={15} /> Iniciar análise <ArrowRight size={14} /></>}
               </button>
             </div>
-
-            <div className="privacy-note">
-              <span className="privacy-note-icon"><LockKeyhole size={15} /></span>
-              <p>
-                <strong>{isApiMode ? "Auditoria sincronizada" : "Privacidade primeiro"}</strong><br />
-                {isApiMode
-                  ? "O código é analisado pela API com checagem opcional de dependências e histórico na conta."
-                  : "O código é analisado no navegador e não é enviado a nenhum servidor."}
-              </p>
-            </div>
-          </aside>
+          </form>
         </div>
+
+        <aside className="side-insights">
+          <div className="insight-card">
+            <div className="insight-heading"><span>POSTURA RECENTE</span><Activity size={14} /></div>
+            <div className="score-display">
+              <div className={`score-ring ${latestScan && scoreFor(latestScan) < 50 ? "score-risk" : ""}`}>
+                <span>{latestScan ? scoreFor(latestScan) : "—"}</span>
+                {latestScan && <small>/100</small>}
+              </div>
+              <div className="score-explainer">
+                <strong>{latestScan ? latestScan.filename : "Aguardando análise"}</strong>
+                <span>{latestScan ? `${findingOccurrences(latestScan)} achado(s) detectado(s)` : "Os indicadores aparecerão aqui"}</span>
+              </div>
+            </div>
+            <div className="mini-meter"><span style={{ width: `${latestScan ? scoreFor(latestScan) : 0}%` }} /></div>
+            <div className="score-range"><span>RISCO ALTO</span><span>MAIS SEGURO</span></div>
+          </div>
+
+          <div className="insight-card">
+            <div className="insight-heading"><span>ESCOPO DAS REGRAS</span><Radar size={14} /></div>
+            <div className="quick-rule-list">
+              <div><span className="quick-icon"><Bug size={14} /></span><span>Injeção e execução</span><Check size={14} /></div>
+              <div><span className="quick-icon"><LockKeyhole size={14} /></span><span>Segredos e autenticação</span><Check size={14} /></div>
+              <div><span className="quick-icon"><Layers3 size={14} /></span><span>OWASP Top 10:2025</span><Check size={14} /></div>
+            </div>
+            <button className="text-link" type="button" onClick={onOpenCoverage}>
+              Ver mapa OWASP completo <ArrowRight size={13} />
+            </button>
+          </div>
+        </aside>
       </section>
 
       {isScanning && (
         <section className="scan-progress-card" aria-live="polite">
           <div className="progress-main">
-            <div className="progress-orb"><Radar size={22} /></div>
+            <Radar size={18} className="spin" />
             <div className="progress-copy">
               <span className="eyebrow">ANÁLISE EM ANDAMENTO</span>
               <h3>
@@ -408,7 +313,7 @@ export function ScannerView({
                   ? `Analisando arquivo ${batchProgress.current} de ${batchProgress.total}`
                   : "Executando regras de segurança"}
               </h3>
-              <p>{batchProgress ? batchProgress.filename : filename || "código-colado.txt"}</p>
+              <p>{batchProgress ? batchProgress.filename : filename || "codigo-colado.txt"}</p>
             </div>
             <span className="progress-percent">{progressPercent}%</span>
           </div>
@@ -420,41 +325,42 @@ export function ScannerView({
         <section className="results-section" ref={resultsRef}>
           <div className="results-heading">
             <div>
-              <div className="eyebrow"><span className="results-pulse" /> SCAN CONCLUÍDO · {analysis.durationMs} MS</div>
+              <span className="eyebrow eyebrow-accent">SCAN CONCLUÍDO · {analysis.durationMs} MS</span>
               <h2>Relatório de análise</h2>
-              <p>{analysis.filename} <span>·</span> {analysis.linesAnalyzed.toLocaleString("pt-BR")} linhas <span>·</span> {analysis.language}</p>
+              <p>{analysis.filename} · {analysis.linesAnalyzed.toLocaleString("pt-BR")} linhas · {analysis.language}</p>
             </div>
             <button
-              className="btn button-primary pdf-button"
+              className="btn btn-primary"
               type="button"
               disabled={isDownloadingReport}
               onClick={() => void onExportReport(analysis)}
             >
-              {isDownloadingReport ? <RefreshCw size={16} className="spin" /> : <FileDown size={16} />}
+              {isDownloadingReport ? <RefreshCw size={15} className="spin" /> : <FileDown size={15} />}
               {isDownloadingReport ? "Gerando relatório..." : "Baixar relatório PDF"}
             </button>
           </div>
+
           {reportError && <div className="error-notice" role="alert"><AlertTriangle size={15} /> {reportError}</div>}
 
           {pendingReanalysis && (
             <div className="fix-applied-banner" role="status">
               <span>
-                <Check size={15} /> Correção aplicada no editor. Reanalise o código para validar o novo índice.
+                <Check size={15} /> Correção aplicada no editor. Reanalise para atualizar os achados.
               </span>
               <button
-                className="btn button-primary"
+                className="btn btn-primary btn-sm"
                 type="button"
                 disabled={isScanning}
                 onClick={() => void onReanalyzeEditor()}
               >
-                <RefreshCw size={14} /> Reanalisar código
+                <RefreshCw size={13} /> Reanalisar código
               </button>
             </div>
           )}
 
           {analysis.onlineDependencyCheck && (
             <div className="sca-status-banner" role="status">
-              <PackageCheck size={16} />
+              <PackageCheck size={15} />
               <span>
                 <strong>Dependências (OSV / PyPI / npm):</strong>{" "}
                 {analysis.onlineDependencyCheck.packagesChecked} pacote(s) verificado(s) · status{" "}
@@ -466,7 +372,7 @@ export function ScannerView({
 
           {analysis.aiSummary && (
             <div className="sca-status-banner" role="status">
-              <Sparkles size={16} />
+              <Sparkles size={15} />
               <span>
                 <strong>Triagem por IA:</strong>{" "}
                 {analysis.aiSummary.status === "ativa"
@@ -490,7 +396,7 @@ export function ScannerView({
                     onClick={() => onSelectBatchResult(item)}
                   >
                     <FileCode2 size={13} /> {item.filename}
-                    <span>{findingOccurrences(item)} achado(s)</span>
+                    <span>{findingOccurrences(item)}</span>
                   </button>
                 ))}
               </div>
@@ -498,10 +404,26 @@ export function ScannerView({
           )}
 
           <div className="result-kpis">
-            <div className="result-kpi result-total"><span>ACHADOS</span><strong>{counts.occurrences}</strong><small>{analysis.findings.length} categorias</small></div>
-            <div className="result-kpi result-critical"><span>CRÍTICOS</span><strong>{counts.critical}</strong><small>correção imediata</small></div>
-            <div className="result-kpi result-high"><span>ALTOS</span><strong>{counts.high}</strong><small>prioridade alta</small></div>
-            <div className="result-kpi result-score"><span>ÍNDICE</span><strong>{currentScore}<small>/100</small></strong><small>índice estático</small></div>
+            <div className="result-kpi">
+              <span>ACHADOS</span>
+              <strong>{counts.occurrences}</strong>
+              <small>{analysis.findings.length} categorias</small>
+            </div>
+            <div className="result-kpi result-critical">
+              <span>CRÍTICOS</span>
+              <strong>{counts.critical}</strong>
+              <small>correção imediata</small>
+            </div>
+            <div className="result-kpi result-high">
+              <span>ALTOS</span>
+              <strong>{counts.high}</strong>
+              <small>prioridade alta</small>
+            </div>
+            <div className="result-kpi">
+              <span>ÍNDICE</span>
+              <strong>{currentScore}<small>/100</small></strong>
+              <small>índice estático</small>
+            </div>
           </div>
 
           <div className="findings-panel">
@@ -536,6 +458,7 @@ export function ScannerView({
                 ))}
               </div>
             </div>
+
             {analysis.findings.length ? (
               <div className="finding-list">
                 {filteredFindings.map((finding) => (
@@ -552,7 +475,7 @@ export function ScannerView({
               </div>
             ) : (
               <div className="clean-result">
-                <BadgeCheck size={29} />
+                <BadgeCheck size={28} />
                 <strong>Nenhum padrão sinalizado</strong>
                 <span>As regras atuais não encontraram vulnerabilidades conhecidas neste trecho.</span>
               </div>
@@ -587,11 +510,11 @@ export function ScannerView({
 
           <div className="owasp-mini-map">
             <div>
-              <div className="eyebrow">REFERÊNCIA DE SEGURANÇA</div>
-              <h3>Como os achados se conectam ao OWASP</h3>
-              <p>Veja a classificação completa e o que cada categoria verifica automaticamente.</p>
+              <span className="eyebrow">REFERÊNCIA DE SEGURANÇA</span>
+              <h3>Cobertura OWASP Top 10:2025</h3>
+              <p>Veja a matriz completa de categorias sinalizadas nesta análise.</p>
             </div>
-            <button className="btn button-secondary" type="button" onClick={onOpenCoverage}>
+            <button className="btn btn-secondary btn-sm" type="button" onClick={onOpenCoverage}>
               Abrir mapa OWASP <ArrowRight size={14} />
             </button>
             <div className="mini-category-row">

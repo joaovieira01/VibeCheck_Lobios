@@ -1,21 +1,18 @@
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
-  LockKeyhole,
   Mail,
   RefreshCw,
-  ScanLine,
-  ShieldCheck,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import {
   confirmPasswordReset,
-  isApiMode,
   requestPasswordReset,
 } from "../services/analysisService";
 import { Logo } from "./Brand";
@@ -23,8 +20,8 @@ import { Logo } from "./Brand";
 export type AuthMode = "login" | "signup" | "reset" | "reset-confirm";
 
 /**
- * Fluxo de autenticação completo: login, cadastro, solicitação de recuperação
- * por e-mail e confirmação de nova senha via token.
+ * Fluxo de autenticação: login, cadastro, solicitação de recuperação por e-mail
+ * e definição de nova senha via token.
  */
 export function AuthPage({
   mode,
@@ -118,7 +115,7 @@ export function AuthPage({
       setError(
         cause instanceof Error
           ? cause.message
-          : "Não foi possível entrar. Verifique suas credenciais e a conexão com a API.",
+          : "Não foi possível entrar. Verifique suas credenciais.",
       );
     } finally {
       setSubmitting(false);
@@ -127,44 +124,31 @@ export function AuthPage({
 
   return (
     <main className="auth-shell">
-      <div className="auth-ambient auth-ambient-one" />
-      <div className="auth-ambient auth-ambient-two" />
       <header className="auth-topbar">
         <Logo />
         <button className="auth-back-link" type="button" onClick={onBack}>
-          <ArrowRight size={14} /> Voltar ao início
+          <ArrowLeft size={14} /> Voltar ao início
         </button>
       </header>
+
       <div className="auth-layout">
         <section className="auth-story">
-          <span className="eyebrow">
-            <span className="online-indicator" /> {isApiMode ? "API CONECTADA" : "MODO LOCAL"}
-          </span>
-          <h1>Segurança começa<br />com <span>visibilidade.</span></h1>
+          <span className="eyebrow eyebrow-accent">VIBECHECK WORKSPACE</span>
+          <h1>
+            Auditoria objetiva antes de ir para <span>produção.</span>
+          </h1>
           <p>
-            {isApiMode
-              ? "Entre com sua conta para sincronizar análises de arquivos, repositórios Git e histórico."
-              : "Acesse o workspace local para auditar códigos no navegador sem enviar dados a servidores externos."}
+            Acesse seu painel para revisar trechos no editor, auditar repositórios GitHub/GitLab e
+            acompanhar o histórico de segurança dos seus projetos.
           </p>
           <div className="auth-story-list">
-            <span><CheckCircle2 size={15} /> {isApiMode ? "Sessão e histórico persistidos no backend" : "Código processado localmente"}</span>
-            <span><CheckCircle2 size={15} /> {isApiMode ? "Análise de repositórios ZIP e GitHub/GitLab" : "Histórico salvo neste navegador"}</span>
-            <span><CheckCircle2 size={15} /> {isApiMode ? "Dados isolados por usuário" : "Exportação de relatórios em PDF"}</span>
-          </div>
-          <div className="auth-story-visual" aria-hidden="true">
-            <div className="story-orbit story-orbit-a" />
-            <div className="story-orbit story-orbit-b" />
-            <div className="story-shield"><ShieldCheck size={42} /></div>
-            <span className="story-node node-a"><LockKeyhole size={13} /></span>
-            <span className="story-node node-b"><ScanLine size={13} /></span>
+            <span><CheckCircle2 size={15} /> Análise estática com 41 regras OWASP Top 10:2025</span>
+            <span><CheckCircle2 size={15} /> Auditoria completa de repositórios ZIP e URL Git</span>
+            <span><CheckCircle2 size={15} /> Correções sugeridas em 1 clique e exportação PDF</span>
           </div>
         </section>
 
         <section className="auth-card" aria-labelledby="auth-title">
-          <div className="auth-card-brand">
-            <Logo />
-            <span className="auth-local-badge"><i /> {isApiMode ? "API ATIVA" : "LOCAL"}</span>
-          </div>
           <div className="auth-card-heading">
             <span className="eyebrow">
               {isResetConfirm
@@ -181,23 +165,17 @@ export function AuthPage({
                 : isReset
                   ? "Recuperar acesso"
                   : isSignup
-                    ? "Vamos começar."
-                    : "Entre no workspace."}
+                    ? "Criar conta"
+                    : "Entrar no workspace"}
             </h2>
             <p>
               {isResetConfirm
-                ? "Escolha uma nova senha com pelo menos 8 caracteres para sua conta."
+                ? "Escolha uma nova senha com pelo menos 8 caracteres."
                 : isReset
-                  ? (isApiMode
-                    ? "Informe o e-mail cadastrado para receber o link de recuperação."
-                    : "A recuperação por e-mail requer a API do VibeCheck conectada.")
+                  ? "Informe o e-mail cadastrado para receber o link de recuperação."
                   : isSignup
-                    ? (isApiMode
-                      ? "Crie sua conta para salvar o histórico de análises e auditar repositórios."
-                      : "Crie um perfil local para organizar seu histórico neste dispositivo.")
-                    : (isApiMode
-                      ? "Entre com suas credenciais para continuar no workspace."
-                      : "Entre com seu perfil local para acessar o workspace.")}
+                    ? "Crie sua conta para salvar o histórico de análises e auditar repositórios."
+                    : "Entre com seu e-mail e senha para continuar."}
             </p>
           </div>
 
@@ -206,7 +184,7 @@ export function AuthPage({
               <>
                 <label htmlFor="auth-email">E-mail</label>
                 <div className="auth-input-wrap">
-                  <Mail size={16} />
+                  <Mail size={15} />
                   <input
                     id="auth-email"
                     type="email"
@@ -240,7 +218,7 @@ export function AuthPage({
                   )}
                 </div>
                 <div className="auth-input-wrap">
-                  <KeyRound size={16} />
+                  <KeyRound size={15} />
                   <input
                     id="auth-password"
                     type={showPassword ? "text" : "password"}
@@ -257,7 +235,7 @@ export function AuthPage({
                     onClick={() => setShowPassword((visible) => !visible)}
                     aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
               </>
@@ -267,7 +245,7 @@ export function AuthPage({
               <>
                 <label htmlFor="auth-password-confirm">Confirmar nova senha</label>
                 <div className="auth-input-wrap">
-                  <KeyRound size={16} />
+                  <KeyRound size={15} />
                   <input
                     id="auth-password-confirm"
                     type={showPassword ? "text" : "password"}
@@ -285,7 +263,7 @@ export function AuthPage({
             {error && <div className="error-notice" role="alert"><AlertTriangle size={15} /> {error}</div>}
             {notice && <div className="auth-notice" role="status"><CheckCircle2 size={15} /> {notice}</div>}
 
-            <button className="btn button-primary auth-submit" type="submit" disabled={submitting}>
+            <button className="btn btn-primary auth-submit" type="submit" disabled={submitting}>
               {submitting ? (
                 <><RefreshCw size={15} className="spin" /> Processando...</>
               ) : (
@@ -331,17 +309,11 @@ export function AuthPage({
               </span>
             )}
           </div>
-
-          <div className="auth-disclaimer">
-            <LockKeyhole size={13} />{" "}
-            {isApiMode
-              ? "Sessão autenticada pela API com proteção por senha e expiração."
-              : "Modo local ativo neste navegador. Configure VITE_API_URL para conectar ao backend."}
-          </div>
         </section>
       </div>
+
       <footer className="auth-footer">
-        <span>{isApiMode ? "VIBECHECK · WORKSPACE CONECTADO" : "VIBECHECK · MODO LOCAL"}</span>
+        <span>VibeCheck · Application Security</span>
         <a href="https://top10.owasp.org/2025/" target="_blank" rel="noreferrer">
           OWASP Top 10:2025 <ArrowUpRight size={12} />
         </a>
