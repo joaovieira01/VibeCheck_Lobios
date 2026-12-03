@@ -16,7 +16,7 @@ services:
           name: vibecheck-db
           property: connectionString
       - key: VIBECHECK_CORS_ORIGINS
-        value: https://vibechecklobios.vercel.app
+        value: https://vibechecklobios.vercel.app,https://vibechecklobios-git-main-225402023-4618.vercel.app
       - key: VIBECHECK_FRONTEND_URL
         value: https://vibechecklobios.vercel.app
       - key: VIBECHECK_SEED_DEMO_USER
@@ -24,17 +24,19 @@ services:
       - key: VIBECHECK_ONLINE_DEPS
         value: "true"
       - key: AI_ENABLED
-        value: "false"
+        value: "true"
       - key: AI_BASE_URL
-        value: https://generativelanguage.googleapis.com/v1beta/openai/
+        value: https://api.groq.com/openai/v1
       - key: AI_API_KEY
         sync: false
       - key: AI_MODEL
-        value: gemini-2.5-flash
+        value: openai/gpt-oss-120b
+      - key: AI_REASONING_EFFORT
+        value: low
       - key: AI_DISCOVERY
         value: "true"
-      - key: AI_REASONING_EFFORT
-        value: none
+      - key: AI_MAX_COMPLETION_TOKENS
+        value: "2048"
 
 databases:
   - name: vibecheck-db
