@@ -167,11 +167,11 @@ export function RepositoryTab({
     <section className="workspace-card repository-section">
       <header className="repository-heading">
         <div>
-          <div className="eyebrow">ANÁLISE DE REPOSITÓRIO</div>
-          <h2>Revise um projeto inteiro</h2>
-          <p>Envie um arquivo ZIP ou informe a URL de um repositório GitHub/GitLab para auditoria no servidor.</p>
+          <span className="eyebrow eyebrow-accent">ANÁLISE DE REPOSITÓRIO</span>
+          <h2>Auditoria completa de projeto</h2>
+          <p>Envie um arquivo ZIP ou informe a URL HTTPS de um repositório GitHub/GitLab.</p>
         </div>
-        <span className="repository-heading-icon"><Archive size={20} /></span>
+        <span className="repository-heading-icon"><Archive size={19} /></span>
       </header>
 
       <div className="repository-mode-tabs" role="tablist" aria-label="Origem do repositório">
@@ -182,7 +182,7 @@ export function RepositoryTab({
           className={sourceTab === "zip" ? "selected" : ""}
           onClick={() => { setSourceTab("zip"); setError(""); }}
         >
-          <Upload size={15} /> Upload ZIP
+          <Upload size={14} /> Upload ZIP
         </button>
         <button
           type="button"
@@ -191,14 +191,14 @@ export function RepositoryTab({
           className={sourceTab === "git" ? "selected" : ""}
           onClick={() => { setSourceTab("git"); setError(""); }}
         >
-          <Link2 size={15} /> URL Git (GitHub / GitLab)
+          <Link2 size={14} /> URL Git (GitHub / GitLab)
         </button>
       </div>
 
       <form className="repository-upload" onSubmit={(event) => void submit(event)}>
         {sourceTab === "zip" ? (
           <label className="repository-file-picker">
-            <Upload size={19} />
+            <Upload size={18} />
             <span>{file ? file.name : "Escolher arquivo ZIP"}</span>
             <small>{file ? `${(file.size / 1_000_000).toFixed(2)} MB` : "Limite padrão: 25 MB"}</small>
             <input
@@ -246,11 +246,11 @@ export function RepositoryTab({
           </div>
         )}
         <button
-          className="btn button-primary"
+          className="btn btn-primary"
           type="submit"
           disabled={loading || !apiEnabled || (sourceTab === "zip" ? !file : !repoUrl.trim())}
         >
-          {loading ? <LoaderCircle className="spin" size={16} /> : <FileCode2 size={16} />}
+          {loading ? <LoaderCircle className="spin" size={15} /> : <FileCode2 size={15} />}
           {loading ? "Analisando arquivos..." : "Analisar repositório"}
         </button>
       </form>
@@ -263,10 +263,11 @@ export function RepositoryTab({
       {error && <div className="error-notice" role="alert"><AlertTriangle size={15} /> {error}</div>}
       {loading && (
         <div className="repository-loading" role="status">
-          <LoaderCircle className="spin" size={18} />
+          <LoaderCircle className="spin" size={17} />
           <span>Baixando/extraindo e analisando os arquivos do repositório. Projetos maiores podem levar alguns instantes.</span>
         </div>
       )}
+
       {analysis && (
         <div className="repository-results">
           <div className="repository-result-heading">
@@ -279,7 +280,7 @@ export function RepositoryTab({
 
           {analysis.onlineDependencyCheck && (
             <div className="sca-status-banner" role="status">
-              <PackageCheck size={16} />
+              <PackageCheck size={15} />
               <span>
                 <strong>Dependências (OSV / PyPI / npm):</strong>{" "}
                 {analysis.onlineDependencyCheck.packagesChecked} pacote(s) verificado(s) · status{" "}
@@ -290,7 +291,7 @@ export function RepositoryTab({
 
           {(analysis.partial || analysis.findingsTruncated || analysis.pathsTruncated) && (
             <div className="repository-warning" role="status">
-              <AlertTriangle size={16} />
+              <AlertTriangle size={15} />
               <span>
                 {analysis.partial && `${analysis.filesNotAnalyzed.length} arquivo(s) ficaram sem análise. `}
                 {analysis.findingsTruncated && `${analysis.truncatedFindingsCount} achado(s) e ${analysis.truncatedOccurrencesCount} ocorrência(s) foram omitidos para limitar o histórico. `}
@@ -307,7 +308,7 @@ export function RepositoryTab({
                 <span>{severity}</span>
               </div>
             ))}
-            <div className="repository-summary-card repository-summary-total">
+            <div className="repository-summary-card">
               <strong>{displayedOccurrenceCount}</strong>
               <span>ocorrências</span>
             </div>

@@ -11,13 +11,13 @@ export function Logo() {
         <img src="./vibecheck-icon.svg" alt="" />
       </span>
       <span className="brand-name">
-        vibe<span>check</span>
+        Vibe<span>Check</span>
       </span>
     </a>
   );
 }
 
-/** Selo circular para ícones de métricas e listas. */
+/** Selo discreto para ícones de indicadores e listas. */
 export function IconBadge({
   children,
   tone = "violet",
@@ -49,7 +49,7 @@ export function ThemeToggle({
       title={label}
       onClick={onToggle}
     >
-      <Icon size={16} />
+      <Icon size={15} />
       <span>{label}</span>
     </button>
   );

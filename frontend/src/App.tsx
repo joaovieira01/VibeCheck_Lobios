@@ -1,5 +1,4 @@
 import {
-  ArrowDown,
   ArrowUpRight,
   BookOpenCheck,
   Braces,
@@ -42,10 +41,7 @@ import {
   restoreSession,
 } from "./services/analysisService";
 import type { Analysis, AnalysisInput, SuggestedFix } from "./types";
-import {
-  applySuggestedFixToSource,
-  findingOccurrences,
-} from "./utils/analysisMetrics";
+import { applySuggestedFixToSource } from "./utils/analysisMetrics";
 
 type View = "dashboard" | "scanner" | "repository" | "coverage" | "history";
 type Portal = "landing" | "auth" | "workspace";
@@ -62,7 +58,7 @@ function extractResetTokenFromHash(): string {
 
 /**
  * Componente raiz do VibeCheck: gerencia sessão, tema, atalhos de teclado,
- * estado compartilhado de análises e roteamento entre as visões do workspace.
+ * estado compartilhado de análises e navegação do workspace.
  */
 function App() {
   const [portal, setPortal] = useState<Portal>("landing");
@@ -340,7 +336,7 @@ function App() {
     setPendingReanalysis(false);
     setBatchResults([]);
     setError("");
-    setView("scanner");
+    setViewAndClose("scanner");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -398,10 +394,6 @@ function App() {
   }
 
   const historyScans = history.length;
-  const totalFindings = history.reduce(
-    (total, item) => total + findingOccurrences(item),
-    0,
-  );
   const latestScan = history[0];
   const canApplyFixInEditor =
     mode === "paste" && analysis !== null && analysis.id === editorAnalysisId;
@@ -457,7 +449,7 @@ function App() {
             aria-label="Fechar menu"
             onClick={() => setSidebarOpen(false)}
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -466,45 +458,45 @@ function App() {
           <button
             type="button"
             className={`side-link ${view === "dashboard" ? "active" : ""}`}
-            aria-label="Dashboard"
-            title="Dashboard"
+            aria-label="Visão geral"
+            title="Visão geral"
             onClick={() => setViewAndClose("dashboard")}
           >
-            <Gauge size={17} />
-            <span>Dashboard</span>
-            <span className="nav-shortcut">⌘ 1</span>
+            <Gauge size={16} />
+            <span>Visão geral</span>
+            <span className="nav-shortcut">⌘1</span>
           </button>
           <button
             type="button"
             className={`side-link ${view === "scanner" ? "active" : ""}`}
-            aria-label="Scanner"
-            title="Scanner"
+            aria-label="Análise de código"
+            title="Análise de código"
             onClick={() => setViewAndClose("scanner")}
           >
-            <ScanLine size={17} />
-            <span>Scanner</span>
-            <span className="nav-shortcut">⌘ 2</span>
+            <ScanLine size={16} />
+            <span>Análise de código</span>
+            <span className="nav-shortcut">⌘2</span>
           </button>
           <button
             type="button"
             className={`side-link ${view === "repository" ? "active" : ""}`}
-            aria-label="Repositório"
-            title="Repositório"
+            aria-label="Repositórios"
+            title="Repositórios"
             onClick={() => setViewAndClose("repository")}
           >
-            <FileSearch size={17} />
-            <span>Repositório</span>
-            <span className="nav-shortcut">⌘ 3</span>
+            <FileSearch size={16} />
+            <span>Repositórios</span>
+            <span className="nav-shortcut">⌘3</span>
           </button>
           <button
             type="button"
             className={`side-link ${view === "coverage" ? "active" : ""}`}
-            aria-label="Cobertura OWASP"
-            title="Cobertura OWASP"
+            aria-label="OWASP Top 10"
+            title="OWASP Top 10"
             onClick={() => setViewAndClose("coverage")}
           >
-            <Layers3 size={17} />
-            <span>Cobertura OWASP</span>
+            <Layers3 size={16} />
+            <span>OWASP Top 10</span>
             <span className="nav-count">10</span>
           </button>
           <button
@@ -514,7 +506,7 @@ function App() {
             title="Histórico"
             onClick={() => setViewAndClose("history")}
           >
-            <History size={17} />
+            <History size={16} />
             <span>Histórico</span>
             {historyScans > 0 && <span className="nav-count">{historyScans}</span>}
           </button>
@@ -529,9 +521,8 @@ function App() {
             title="Exemplo Python"
             onClick={() => useSample("python")}
           >
-            <Code2 size={17} />
-            <span>Exemplo Python</span>
-            <ArrowDown className="shortcut-arrow" size={13} />
+            <Code2 size={16} />
+            <span>app.py</span>
           </button>
           <button
             className="side-link"
@@ -540,30 +531,22 @@ function App() {
             title="Exemplo JavaScript"
             onClick={() => useSample("javascript")}
           >
-            <Braces size={17} />
-            <span>Exemplo JavaScript</span>
-            <ArrowDown className="shortcut-arrow" size={13} />
+            <Braces size={16} />
+            <span>server.js</span>
           </button>
         </div>
 
         <div className="sidebar-bottom">
-          <div className="local-status">
-            <span className="online-indicator" />
-            <span>
-              <strong>{isApiMode ? "API conectada" : "Modo local"}</strong>
-              <small>{isApiMode ? "Sessão e histórico no backend" : "Nenhum código é enviado"}</small>
-            </span>
-          </div>
           <button
             type="button"
-            className="side-link reference-link"
+            className="side-link"
             aria-label="Documentação OWASP"
             title="Documentação OWASP"
             onClick={() => setViewAndClose("coverage")}
           >
             <BookOpenCheck size={16} />
-            <span>Documentação OWASP</span>
-            <ArrowUpRight size={13} />
+            <span>Referência OWASP</span>
+            <ArrowUpRight size={13} className="shortcut-arrow" />
           </button>
         </div>
       </aside>
@@ -573,35 +556,45 @@ function App() {
           <div className="topbar-start">
             <button
               type="button"
-              className="icon-button mobile-menu"
+              className="icon-button"
               aria-label="Alternar menu de navegação"
               aria-controls="workspace-navigation"
               onClick={toggleSidebar}
             >
-              <Menu size={19} />
+              <Menu size={17} />
             </button>
             <span className="breadcrumb-root">Workspace</span>
             <ChevronRight size={14} />
             <span className="breadcrumb-current">
               {view === "dashboard"
-                ? "Dashboard"
+                ? "Visão geral"
                 : view === "scanner"
                   ? "Análise de código"
                   : view === "repository"
-                    ? "Repositório"
+                    ? "Repositórios"
                     : view === "coverage"
                       ? "OWASP Top 10"
                       : "Histórico"}
             </span>
           </div>
           <div className="topbar-end">
-            <span className="stack-pill">
-              <span /> {isApiMode ? "API conectada" : "Modo local"}
-            </span>
-            <span className="topbar-divider" />
+            {view !== "scanner" && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => setViewAndClose("scanner")}
+              >
+                <ScanLine size={14} /> Nova análise
+              </button>
+            )}
+            <ThemeToggle
+              theme={theme}
+              onToggle={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+              className="topbar-theme-toggle"
+            />
             <span className="workspace-user-email">{userEmail}</span>
             <details className="profile-menu">
-              <summary className="avatar-small profile-trigger" aria-label="Abrir opções do perfil" title={userEmail}>
+              <summary className="avatar-small" aria-label="Abrir opções do perfil" title={userEmail}>
                 {userEmail.slice(0, 1).toUpperCase() || "VC"}
               </summary>
               <div className="profile-popover">
@@ -634,9 +627,9 @@ function App() {
           {view === "dashboard" && (
             <DashboardView
               history={history}
-              onStartScan={() => setView("scanner")}
-              onOpenRepository={() => setView("repository")}
-              onOpenHistory={() => setView("history")}
+              onStartScan={() => setViewAndClose("scanner")}
+              onOpenRepository={() => setViewAndClose("repository")}
+              onOpenHistory={() => setViewAndClose("history")}
               onOpenReport={openReportFromHistory}
             />
           )}
@@ -671,8 +664,6 @@ function App() {
               isScanning={isScanning}
               batchProgress={batchProgress}
               error={error}
-              historyScans={historyScans}
-              totalFindings={totalFindings}
               latestScan={latestScan}
               analysis={analysis}
               batchResults={batchResults}
@@ -689,7 +680,7 @@ function App() {
               filteredFindings={filteredFindings}
               owaspCategoryFilter={owaspCategoryFilter}
               onClearOwaspFilter={() => setOwaspCategoryFilter(null)}
-              onOpenCoverage={() => setView("coverage")}
+              onOpenCoverage={() => setViewAndClose("coverage")}
               reportError={reportError}
               isDownloadingReport={isDownloadingReport}
               onExportReport={exportReport}
@@ -739,19 +730,15 @@ function App() {
               onClearHistory={clearHistory}
               onOpenReport={openReportFromHistory}
               onExportReport={exportReport}
-              onStartScan={() => setView("scanner")}
+              onStartScan={() => setViewAndClose("scanner")}
             />
           )}
 
           <footer className="app-footer">
-            <span><Logo /> <span className="footer-copy">Security clarity for every commit.</span></span>
-            <span>
-              {isApiMode ? "API conectada" : "Modo local"} ·{" "}
-              <a href="https://top10.owasp.org/2025/" target="_blank" rel="noreferrer">
-                OWASP Top 10:2025
-              </a>{" "}
-              <ArrowUpRight size={12} />
-            </span>
+            <span>VibeCheck · Auditoria estática e revisão de repositórios</span>
+            <a href="https://top10.owasp.org/2025/" target="_blank" rel="noreferrer">
+              OWASP Top 10:2025 <ArrowUpRight size={12} />
+            </a>
           </footer>
         </main>
       </div>
