@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -10,6 +11,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .config import AIConfigurationError, validate_base_url
 
+_LOGGER = logging.getLogger("vibecheck.ai")
 MAX_PROVIDER_RESPONSE_BYTES = 64 * 1024
 AI_ERROR_CODES = frozenset(
     {
@@ -149,8 +151,10 @@ class OpenAICompatibleClient:
                         if deadline is not None and time.monotonic() >= deadline:
                             raise AIProviderError("timeout_total") from None
                         continue
+                _LOGGER.warning("Provedor de IA retornou HTTP %d.", exc.code)
                 raise AIProviderError(f"http_{exc.code}") from None
-            except (TimeoutError, OSError, URLError):
+            except (TimeoutError, OSError, URLError) as exc:
+                _LOGGER.warning("Falha de rede no provedor de IA (%s).", type(exc).__name__)
                 raise AIProviderError("network_error") from None
             except (
                 KeyError,
