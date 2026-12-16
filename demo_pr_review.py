@@ -8,7 +8,7 @@ def find_user(db, user_id):
     return db.execute(query)
 
 def load_settings(raw):
-    return yaml.load(raw)
+    return yaml.safe_load(raw)
 
 def fetch_external(url):
     return requests.get(url, verify=False)
