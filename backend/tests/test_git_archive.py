@@ -9,6 +9,7 @@ from app.config import Settings
 from app.errors import ApiError
 from app.git_archive import (
     _SafeGitRedirectHandler,
+    _resolve_download_url,
     is_allowed_redirect_target,
     parse_git_repo_url,
 )
@@ -182,6 +183,27 @@ def test_git_repository_endpoint_requires_login_and_scans_repo(tmp_path):
         assert listed.status_code == 200
         assert len(listed.json()) == 1
         assert listed.json()[0]["filename"] == "github.com/org/repo@main"
+
+
+def test_resolve_download_url_uses_direct_archive_for_public_github():
+    head_repo = parse_git_repo_url("https://github.com/Lobios/VibeCheck")
+    assert (
+        _resolve_download_url(head_repo, "")
+        == "https://github.com/Lobios/VibeCheck/archive/HEAD.zip"
+    )
+    assert (
+        _resolve_download_url(head_repo, "ghp_token")
+        == "https://api.github.com/repos/Lobios/VibeCheck/zipball"
+    )
+
+    branch_repo = parse_git_repo_url("https://github.com/Lobios/VibeCheck", ref="main")
+    assert (
+        _resolve_download_url(branch_repo, "")
+        == "https://github.com/Lobios/VibeCheck/archive/main.zip"
+    )
+
+    gitlab_repo = parse_git_repo_url("https://gitlab.com/org/team/app/-/tree/main")
+    assert _resolve_download_url(gitlab_repo, "") == gitlab_repo.archive_url
 
 
 def test_git_repository_endpoint_rejects_oversized_archive(tmp_path):

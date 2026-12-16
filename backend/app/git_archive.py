@@ -210,6 +210,14 @@ class _SafeGitRedirectHandler(HTTPRedirectHandler):
         return next_request
 
 
+def _resolve_download_url(repo: ParsedGitRepo, token: str) -> str:
+    """Usa o endpoint direto de arquivo ZIP no GitHub público para evitar rate limit da API."""
+    if repo.provider == "github" and not token:
+        ref_part = quote(repo.ref, safe="/") if repo.ref else "HEAD"
+        return f"https://github.com/{repo.project_path}/archive/{ref_part}.zip"
+    return repo.archive_url
+
+
 class UrllibArchiveDownloader:
     """Cliente HTTPS com proteção de redirecionamento e limite rígido de bytes."""
 
@@ -222,17 +230,18 @@ class UrllibArchiveDownloader:
         timeout_seconds: float,
     ) -> bytes:
         headers = {"User-Agent": "VibeCheck-Scanner/1.0"}
-        if repo.provider == "github":
-            headers["Accept"] = "application/vnd.github+json"
         token = access_token.strip() if access_token else ""
+        if repo.provider == "github" and token:
+            headers["Accept"] = "application/vnd.github+json"
         if token:
             if repo.provider == "github":
                 headers["Authorization"] = f"Bearer {token}"
             else:
                 headers["PRIVATE-TOKEN"] = token
 
+        download_url = _resolve_download_url(repo, token)
         opener = build_opener(_SafeGitRedirectHandler())
-        request = Request(repo.archive_url, headers=headers, method="GET")
+        request = Request(download_url, headers=headers, method="GET")
         try:
             with opener.open(request, timeout=timeout_seconds) as response:
                 content_length = response.headers.get("Content-Length")
@@ -262,6 +271,11 @@ class UrllibArchiveDownloader:
                     "Repositório ou branch não encontrado. Verifique a URL ou informe um token se o repositório for privado.",
                 ) from None
             if exc.code in {401, 403}:
+                if exc.code == 403 and (exc.headers or {}).get("X-RateLimit-Remaining") == "0":
+                    raise ApiError(
+                        429,
+                        "Limite de requisições da plataforma Git atingido. Aguarde e tente novamente.",
+                    ) from None
                 raise ApiError(
                     403,
                     "Acesso negado ao repositório. Se for privado, informe um token de leitura válido.",
