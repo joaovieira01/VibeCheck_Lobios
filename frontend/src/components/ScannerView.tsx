@@ -157,7 +157,7 @@ export function ScannerView({
           <div className="welcome-tags">
             <span>
               <ShieldCheck size={13} />{" "}
-              {isApiMode ? "Análise via API com histórico salvo" : "Análise privada no navegador"}
+              {isApiMode ? "Histórico sincronizado na conta" : "Análise privada no navegador"}
             </span>
             <span><Zap size={13} /> {analysis?.rulesRun ?? TOTAL_RULES} regras ativas</span>
           </div>
@@ -211,9 +211,6 @@ export function ScannerView({
                 <h2>Vamos revisar seu código?</h2>
                 <p>Escolha até {MAX_BATCH_FILES} arquivos ou cole o trecho no editor.</p>
               </div>
-              <span className="privacy-chip">
-                <LockKeyhole size={12} /> {isApiMode ? "API" : "LOCAL"}
-              </span>
             </div>
 
             <div className="input-tabs" role="tablist" aria-label="Origem do código">
@@ -320,7 +317,7 @@ export function ScannerView({
                   <div className="editor-footer">
                     <span>
                       <span className="editor-live-dot" />{" "}
-                      {isApiMode ? "CONECTADO À API · HISTÓRICO ATIVO" : "LOCAL · NENHUM ENVIO EXTERNO"}
+                      {isApiMode ? "HISTÓRICO ATIVO NA CONTA" : "LOCAL · NENHUM ENVIO EXTERNO"}
                     </span>
                     <span>{source.length.toLocaleString("pt-BR")} / 1.000.000 caracteres</span>
                   </div>
@@ -332,7 +329,7 @@ export function ScannerView({
               <div className="scan-controls">
                 <span className="scan-note">
                   <Shield size={14} />{" "}
-                  {isApiMode ? "Código enviado à API configurada para auditoria." : "Seu código permanece neste dispositivo."}
+                  {isApiMode ? "Auditoria segura com histórico salvo na sua conta." : "Seu código permanece neste dispositivo."}
                 </span>
                 <button className="btn button-primary scan-button" type="submit" disabled={isScanning}>
                   {isScanning
@@ -389,7 +386,7 @@ export function ScannerView({
               <p>
                 <strong>{isApiMode ? "Auditoria sincronizada" : "Privacidade primeiro"}</strong><br />
                 {isApiMode
-                  ? "O código é analisado pela API com checagem opcional de dependências e histórico na conta."
+                  ? "O código é auditado com checagem de dependências e histórico salvo na sua conta."
                   : "O código é analisado no navegador e não é enviado a nenhum servidor."}
               </p>
             </div>

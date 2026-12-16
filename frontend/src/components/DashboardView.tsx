@@ -66,7 +66,7 @@ export function DashboardView({
           <div className="welcome-tags">
             <span>
               <ShieldCheck size={13} />{" "}
-              {isApiMode ? "Dados sincronizados com a API" : "Código analisado localmente"}
+              {isApiMode ? "Histórico sincronizado na conta" : "Código analisado localmente"}
             </span>
             <span>
               <Activity size={13} />{" "}

@@ -137,9 +137,7 @@ export function AuthPage({
       </header>
       <div className="auth-layout">
         <section className="auth-story">
-          <span className="eyebrow">
-            <span className="online-indicator" /> {isApiMode ? "API CONECTADA" : "MODO LOCAL"}
-          </span>
+          <span className="eyebrow">APPLICATION SECURITY WORKSPACE</span>
           <h1>Segurança começa<br />com <span>visibilidade.</span></h1>
           <p>
             {isApiMode
@@ -147,7 +145,7 @@ export function AuthPage({
               : "Acesse o workspace local para auditar códigos no navegador sem enviar dados a servidores externos."}
           </p>
           <div className="auth-story-list">
-            <span><CheckCircle2 size={15} /> {isApiMode ? "Sessão e histórico persistidos no backend" : "Código processado localmente"}</span>
+            <span><CheckCircle2 size={15} /> {isApiMode ? "Sessão e histórico sincronizados na conta" : "Código processado localmente"}</span>
             <span><CheckCircle2 size={15} /> {isApiMode ? "Análise de repositórios ZIP e GitHub/GitLab" : "Histórico salvo neste navegador"}</span>
             <span><CheckCircle2 size={15} /> {isApiMode ? "Dados isolados por usuário" : "Exportação de relatórios em PDF"}</span>
           </div>
@@ -163,7 +161,6 @@ export function AuthPage({
         <section className="auth-card" aria-labelledby="auth-title">
           <div className="auth-card-brand">
             <Logo />
-            <span className="auth-local-badge"><i /> {isApiMode ? "API ATIVA" : "LOCAL"}</span>
           </div>
           <div className="auth-card-heading">
             <span className="eyebrow">
@@ -335,13 +332,13 @@ export function AuthPage({
           <div className="auth-disclaimer">
             <LockKeyhole size={13} />{" "}
             {isApiMode
-              ? "Sessão autenticada pela API com proteção por senha e expiração."
-              : "Modo local ativo neste navegador. Configure VITE_API_URL para conectar ao backend."}
+              ? "Sessão protegida com criptografia de senha e expiração automática."
+              : "Modo local ativo neste navegador."}
           </div>
         </section>
       </div>
       <footer className="auth-footer">
-        <span>{isApiMode ? "VIBECHECK · WORKSPACE CONECTADO" : "VIBECHECK · MODO LOCAL"}</span>
+        <span>VIBECHECK · SEGURANÇA DE CÓDIGO</span>
         <a href="https://top10.owasp.org/2025/" target="_blank" rel="noreferrer">
           OWASP Top 10:2025 <ArrowUpRight size={12} />
         </a>

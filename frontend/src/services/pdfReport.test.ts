@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildSecurityReport } from "./pdfReport";
-import type { Analysis } from "../types";
+import { buildRepositorySecurityReport, buildSecurityReport } from "./pdfReport";
+import type { Analysis, RepositoryAnalysis } from "../types";
 
 const sample: Analysis = {
   id: "test-analysis",
@@ -65,5 +65,50 @@ describe("buildSecurityReport", () => {
     expect(report.output("arraybuffer").byteLength).toBeGreaterThan(4_000);
     expect(report.output()).toContain("CORREÇÃO SUGERIDA");
     expect(report.output()).toContain("Use parâmetros vinculados.");
+  });
+});
+
+const sampleRepo: RepositoryAnalysis = {
+  id: "repo-1",
+  analysisType: "repository",
+  filename: "github.com/joaovieira01/VibeCheck_Lobios",
+  createdAt: "2026-12-16T09:34:08.000Z",
+  findingsByFile: {
+    "backend/app/routes.py": sample.findings,
+  },
+  countsBySeverity: { Crítica: 1, Alta: 0, Média: 0, Baixa: 0 },
+  countsByOwasp: { A05: 1 },
+  filesAnalyzed: ["backend/app/routes.py", "backend/app/main.py"],
+  ignoredFiles: [],
+  filesNotAnalyzed: [],
+  partial: false,
+  durationSeconds: 1.42,
+  findingsTruncated: false,
+  truncatedFindingsCount: 0,
+  truncatedOccurrencesCount: 0,
+  pathsTruncated: false,
+};
+
+describe("buildRepositorySecurityReport", () => {
+  it("creates a downloadable PDF for repository scan results", () => {
+    const report = buildRepositorySecurityReport(sampleRepo);
+    const bytes = new Uint8Array(report.output("arraybuffer"));
+    const signature = new TextDecoder().decode(bytes.slice(0, 5));
+
+    expect(signature).toBe("%PDF-");
+    expect(bytes.byteLength).toBeGreaterThan(3_000);
+    expect(report.output()).toContain("VibeCheck_Lobios");
+  });
+
+  it("creates a valid PDF when repository has no findings", () => {
+    const report = buildRepositorySecurityReport({
+      ...sampleRepo,
+      findingsByFile: {},
+      countsBySeverity: {},
+      countsByOwasp: {},
+    });
+    const bytes = new Uint8Array(report.output("arraybuffer"));
+    expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
+    expect(bytes.byteLength).toBeGreaterThan(1_000);
   });
 });

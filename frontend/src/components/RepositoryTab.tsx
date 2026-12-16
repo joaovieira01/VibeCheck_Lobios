@@ -3,6 +3,7 @@ import {
   Archive,
   Clock3,
   FileCode2,
+  FileDown,
   GitBranch,
   Link2,
   LoaderCircle,
@@ -50,6 +51,11 @@ export function RepositoryTab({
   const [history, setHistory] = useState<RepositoryAnalysisHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingKind, setLoadingKind] = useState<"scan" | "history" | null>(null);
+  const [progressPercent, setProgressPercent] = useState(0);
+  const [progressStage, setProgressStage] = useState("");
+  const [isDownloadingReport, setIsDownloadingReport] = useState(false);
+  const [reportError, setReportError] = useState("");
   const [error, setError] = useState("");
 
   const loadHistory = useCallback(async () => {
@@ -67,6 +73,44 @@ export function RepositoryTab({
   useEffect(() => {
     void loadHistory();
   }, [loadHistory]);
+
+  useEffect(() => {
+    if (!loading || loadingKind !== "scan") return;
+
+    const stages =
+      sourceTab === "git"
+        ? [
+            { at: 0, pct: 12, label: "Conectando ao repositório remoto..." },
+            { at: 900, pct: 28, label: "Baixando pacote ZIP do repositório..." },
+            { at: 2200, pct: 46, label: "Validando limites de segurança do ZIP..." },
+            { at: 3800, pct: 64, label: "Analisando arquivos com regras OWASP..." },
+            { at: 5800, pct: 80, label: "Verificando dependências e consolidando achados..." },
+            { at: 8500, pct: 92, label: "Finalizando análise e salvando histórico..." },
+          ]
+        : [
+            { at: 0, pct: 15, label: "Enviando arquivo ZIP para análise..." },
+            { at: 800, pct: 35, label: "Extraindo e validando limites de segurança..." },
+            { at: 2000, pct: 58, label: "Analisando arquivos com regras OWASP..." },
+            { at: 4000, pct: 80, label: "Verificando dependências e consolidando achados..." },
+            { at: 6500, pct: 92, label: "Finalizando análise e salvando histórico..." },
+          ];
+
+    const timers = stages.map((stage) =>
+      window.setTimeout(() => {
+        setProgressPercent(stage.pct);
+        setProgressStage(stage.label);
+      }, stage.at),
+    );
+
+    const trickleTimer = window.setInterval(() => {
+      setProgressPercent((current) => (current >= 92 && current < 97 ? current + 1 : current));
+    }, 2500);
+
+    return () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      window.clearInterval(trickleTimer);
+    };
+  }, [loading, loadingKind, sourceTab]);
 
   const summary = useMemo(
     () => aggregateRepositoryFindings(analysis?.findingsByFile ?? {}),
@@ -123,7 +167,15 @@ export function RepositoryTab({
     }
 
     setLoading(true);
+    setLoadingKind("scan");
+    setProgressPercent(sourceTab === "git" ? 12 : 15);
+    setProgressStage(
+      sourceTab === "git"
+        ? "Conectando ao repositório remoto..."
+        : "Enviando arquivo ZIP para análise...",
+    );
     setError("");
+    setReportError("");
     try {
       const result =
         sourceTab === "zip"
@@ -133,6 +185,7 @@ export function RepositoryTab({
               ref: repoRef.trim() || undefined,
               accessToken: accessToken.trim() || undefined,
             });
+      setProgressPercent(100);
       setAnalysis(result);
       setAccessToken("");
       await loadHistory();
@@ -144,12 +197,15 @@ export function RepositoryTab({
       );
     } finally {
       setLoading(false);
+      setLoadingKind(null);
     }
   }
 
   async function openHistoryItem(id: string) {
     setError("");
+    setReportError("");
     setLoading(true);
+    setLoadingKind("history");
     try {
       setAnalysis(await service.getRepositoryAnalysis(id));
     } catch (cause) {
@@ -160,6 +216,21 @@ export function RepositoryTab({
       );
     } finally {
       setLoading(false);
+      setLoadingKind(null);
+    }
+  }
+
+  async function exportRepositoryReport() {
+    if (!analysis) return;
+    setReportError("");
+    setIsDownloadingReport(true);
+    try {
+      const { downloadRepositorySecurityReport } = await import("../services/pdfReport");
+      downloadRepositorySecurityReport(analysis);
+    } catch {
+      setReportError("Não foi possível gerar o PDF deste repositório no momento.");
+    } finally {
+      setIsDownloadingReport(false);
     }
   }
 
@@ -251,7 +322,11 @@ export function RepositoryTab({
           disabled={loading || !apiEnabled || (sourceTab === "zip" ? !file : !repoUrl.trim())}
         >
           {loading ? <LoaderCircle className="spin" size={16} /> : <FileCode2 size={16} />}
-          {loading ? "Analisando arquivos..." : "Analisar repositório"}
+          {loading && loadingKind === "scan"
+            ? `Analisando... ${progressPercent}%`
+            : loading
+              ? "Carregando..."
+              : "Analisar repositório"}
         </button>
       </form>
 
@@ -262,10 +337,30 @@ export function RepositoryTab({
       )}
       {error && <div className="error-notice" role="alert"><AlertTriangle size={15} /> {error}</div>}
       {loading && (
-        <div className="repository-loading" role="status">
-          <LoaderCircle className="spin" size={18} />
-          <span>Baixando/extraindo e analisando os arquivos do repositório. Projetos maiores podem levar alguns instantes.</span>
-        </div>
+        loadingKind === "scan" ? (
+          <div className="repository-loading is-progress" role="status" aria-live="polite">
+            <div className="repository-progress-header">
+              <LoaderCircle className="spin" size={18} />
+              <span>{progressStage || "Baixando e analisando os arquivos do repositório..."}</span>
+              <strong className="repository-progress-percent">{progressPercent}%</strong>
+            </div>
+            <div
+              className="repository-progress-track"
+              role="progressbar"
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Progresso da análise do repositório"
+            >
+              <span className="repository-progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
+          </div>
+        ) : (
+          <div className="repository-loading" role="status">
+            <LoaderCircle className="spin" size={18} />
+            <span>Carregando relatório salvo do histórico...</span>
+          </div>
+        )
       )}
       {analysis && (
         <div className="repository-results">
@@ -274,8 +369,20 @@ export function RepositoryTab({
               <span className="detail-label">RESULTADO SALVO NO HISTÓRICO</span>
               <h3>{analysis.filename}</h3>
             </div>
-            <span>{analysis.filesAnalyzed.length} arquivos analisados · {analysis.durationSeconds.toFixed(2)} s</span>
+            <div className="repository-result-actions">
+              <span>{analysis.filesAnalyzed.length} arquivos analisados · {analysis.durationSeconds.toFixed(2)} s</span>
+              <button
+                type="button"
+                className="btn button-secondary repository-export-btn"
+                onClick={() => void exportRepositoryReport()}
+                disabled={isDownloadingReport}
+              >
+                {isDownloadingReport ? <LoaderCircle className="spin" size={15} /> : <FileDown size={15} />}
+                {isDownloadingReport ? "Gerando PDF..." : "Baixar relatório PDF"}
+              </button>
+            </div>
           </div>
+          {reportError && <div className="error-notice" role="alert"><AlertTriangle size={15} /> {reportError}</div>}
 
           {analysis.onlineDependencyCheck && (
             <div className="sca-status-banner" role="status">

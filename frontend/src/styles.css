@@ -8651,46 +8651,59 @@ html .marketing-shell .marketing-feature > .feature-index .feature-number {
 }
 
 html .marketing-shell .hero-scan-window {
-  background: var(--button-primary-bg);
-  box-shadow: 10px 10px 0 var(--purple-bright);
-}
-
-html .marketing-shell .hero-window-bar,
-html .marketing-shell .hero-code-lines,
-html .marketing-shell .hero-live,
-html .marketing-shell .hero-scan-status,
-html .marketing-shell .hero-code-lines i,
-html .marketing-shell .hero-code-lines b,
-html .marketing-shell .hero-code-lines em,
-html .marketing-shell .hero-code-alert {
-  color: var(--button-primary-fg);
+  border: var(--border);
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
 }
 
 html .marketing-shell .hero-window-bar,
 html .marketing-shell .hero-scan-status {
-  border-color: var(--button-primary-fg);
+  border-color: var(--line);
+  background: var(--surface-raised);
+  color: var(--text-mono);
+}
+
+html .marketing-shell .hero-code-lines {
+  color: var(--text-strong);
+}
+
+html .marketing-shell .hero-code-lines i {
+  color: var(--text-mono);
+}
+
+html .marketing-shell .hero-code-lines b {
+  color: var(--text-title);
+}
+
+html .marketing-shell .hero-code-lines em {
+  color: var(--text-strong);
+}
+
+html .marketing-shell .hero-live {
+  color: var(--text-mono);
 }
 
 html .marketing-shell .hero-code-alert {
-  border-left-color: var(--button-primary-fg);
-  background: transparent;
+  border-left-color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  color: var(--text-title);
 }
 
 html .marketing-shell .hero-live i,
-html .marketing-shell .hero-scan-status > span,
-html .marketing-shell .hero-scan-status > svg {
-  background: var(--button-primary-fg);
-  color: var(--button-primary-fg);
+html .marketing-shell .hero-scan-status > span {
+  background: var(--text-mono);
   box-shadow: none;
 }
 
 html .marketing-shell .hero-scan-status > svg {
   background: transparent;
+  color: var(--text-mono);
+  box-shadow: none;
 }
 
 html .marketing-shell .hero-finding-float {
   border: var(--border);
-  background: var(--surface);
+  background: var(--surface-raised);
   color: var(--text-strong);
 }
 
@@ -9293,4 +9306,102 @@ html .marketing-shell .marketing-hero {
   .app-shell .repository-git-row {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .app-shell .repository-result-actions {
+    align-items: flex-start;
+  }
+}
+
+/* ---------- Restauro de sessão sem piscar landing + progresso e PDF de repositório ---------- */
+.session-loading-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--text-strong);
+}
+
+.session-loading-card {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 28px 34px;
+  border: var(--border);
+  background: var(--surface);
+}
+
+.session-loading-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-mono);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.session-loading-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--purple);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+.app-shell .repository-loading.is-progress {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.app-shell .repository-progress-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-shell .repository-progress-header > span {
+  flex: 1;
+}
+
+.app-shell .repository-progress-percent {
+  color: var(--text-strong);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.app-shell .repository-progress-track {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.app-shell .repository-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--purple);
+  transition: width 0.35s ease;
+}
+
+.app-shell .repository-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.app-shell .repository-result-actions > span {
+  color: var(--text-mono);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.app-shell .repository-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }

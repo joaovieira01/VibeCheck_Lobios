@@ -36,6 +36,7 @@ import { sampleSources } from "./data/sampleSources";
 import {
   analysisService,
   authenticateWithApi,
+  getApiToken,
   isApiMode,
   logoutFromApi,
   repositoryAnalysisService,
@@ -66,6 +67,9 @@ function extractResetTokenFromHash(): string {
  */
 function App() {
   const [portal, setPortal] = useState<Portal>("landing");
+  const [isRestoringSession, setIsRestoringSession] = useState<boolean>(
+    () => !extractResetTokenFromHash() && Boolean(getApiToken()),
+  );
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [resetToken, setResetToken] = useState("");
   const [userEmail, setUserEmail] = useState("");
@@ -117,6 +121,7 @@ function App() {
   useEffect(() => {
     const tokenFromHash = extractResetTokenFromHash();
     if (tokenFromHash) {
+      setIsRestoringSession(false);
       setResetToken(tokenFromHash);
       setAuthMode("reset-confirm");
       setPortal("auth");
@@ -129,11 +134,16 @@ function App() {
     }
 
     let cancelled = false;
-    void restoreSession().then((session) => {
-      if (cancelled || !session) return;
-      setUserEmail(session.email);
-      setPortal("workspace");
-    });
+    void restoreSession()
+      .then((session) => {
+        if (cancelled || !session) return;
+        setUserEmail(session.email);
+        setPortal("workspace");
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setIsRestoringSession(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -406,6 +416,20 @@ function App() {
   const canApplyFixInEditor =
     mode === "paste" && analysis !== null && analysis.id === editorAnalysisId;
 
+  if (isRestoringSession) {
+    return (
+      <main className="session-loading-screen" data-theme={theme} aria-busy="true">
+        <div className="session-loading-card">
+          <Logo />
+          <div className="session-loading-indicator">
+            <span className="session-loading-spinner" aria-hidden="true" />
+            <span>Carregando workspace...</span>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   if (portal === "landing") {
     return (
       <LandingPage
@@ -467,34 +491,31 @@ function App() {
             type="button"
             className={`side-link ${view === "dashboard" ? "active" : ""}`}
             aria-label="Dashboard"
-            title="Dashboard"
+            title="Dashboard (Ctrl/Cmd+1)"
             onClick={() => setViewAndClose("dashboard")}
           >
             <Gauge size={17} />
             <span>Dashboard</span>
-            <span className="nav-shortcut">⌘ 1</span>
           </button>
           <button
             type="button"
             className={`side-link ${view === "scanner" ? "active" : ""}`}
             aria-label="Scanner"
-            title="Scanner"
+            title="Scanner (Ctrl/Cmd+2)"
             onClick={() => setViewAndClose("scanner")}
           >
             <ScanLine size={17} />
             <span>Scanner</span>
-            <span className="nav-shortcut">⌘ 2</span>
           </button>
           <button
             type="button"
             className={`side-link ${view === "repository" ? "active" : ""}`}
             aria-label="Repositório"
-            title="Repositório"
+            title="Repositório (Ctrl/Cmd+3)"
             onClick={() => setViewAndClose("repository")}
           >
             <FileSearch size={17} />
             <span>Repositório</span>
-            <span className="nav-shortcut">⌘ 3</span>
           </button>
           <button
             type="button"
@@ -547,13 +568,6 @@ function App() {
         </div>
 
         <div className="sidebar-bottom">
-          <div className="local-status">
-            <span className="online-indicator" />
-            <span>
-              <strong>{isApiMode ? "API conectada" : "Modo local"}</strong>
-              <small>{isApiMode ? "Sessão e histórico no backend" : "Nenhum código é enviado"}</small>
-            </span>
-          </div>
           <button
             type="button"
             className="side-link reference-link"
@@ -595,10 +609,6 @@ function App() {
             </span>
           </div>
           <div className="topbar-end">
-            <span className="stack-pill">
-              <span /> {isApiMode ? "API conectada" : "Modo local"}
-            </span>
-            <span className="topbar-divider" />
             <span className="workspace-user-email">{userEmail}</span>
             <details className="profile-menu">
               <summary className="avatar-small profile-trigger" aria-label="Abrir opções do perfil" title={userEmail}>
@@ -746,7 +756,6 @@ function App() {
           <footer className="app-footer">
             <span><Logo /> <span className="footer-copy">Security clarity for every commit.</span></span>
             <span>
-              {isApiMode ? "API conectada" : "Modo local"} ·{" "}
               <a href="https://top10.owasp.org/2025/" target="_blank" rel="noreferrer">
                 OWASP Top 10:2025
               </a>{" "}

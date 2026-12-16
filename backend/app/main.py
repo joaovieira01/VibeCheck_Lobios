@@ -175,7 +175,7 @@ def create_app(
     register_limit = _limiter(on, 10, 60 * 60)  # por IP
     reset_limit = _limiter(on, 5, 60 * 60)  # por IP
     analysis_limit = _limiter(on, 30, 60)  # por usuário (a análise usa CPU)
-    repository_analysis_limit = _limiter(on, 5, 60 * 60)  # por usuário
+    repository_analysis_limit = _limiter(on, 30, 60 * 60)  # por usuário
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:

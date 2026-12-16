@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { owaspCategories } from "../data/owasp";
-import { isApiMode } from "../services/analysisService";
 import { TOTAL_RULES } from "../services/scanner";
 import { Logo, ThemeToggle, type Theme } from "./Brand";
 
@@ -99,11 +98,11 @@ export function LandingPage({
             <div className="hero-trust">
               <span>
                 <LockKeyhole size={14} />{" "}
-                {isApiMode ? "Autenticação e histórico persistido na API" : "Execução privada no navegador"}
+                Autenticação segura e histórico na conta
               </span>
               <span>
                 <ShieldCheck size={14} />{" "}
-                {isApiMode ? "API conectada e análise de repositórios ativa" : `${TOTAL_RULES} regras estáticas integradas`}
+                Análise de arquivos, lotes e repositórios Git
               </span>
             </div>
           </div>
@@ -133,13 +132,10 @@ export function LandingPage({
             </div>
             <span className="hero-orbit hero-orbit-one" />
             <span className="hero-orbit hero-orbit-two" />
-            <span className="hero-art-chip"><ShieldCheck size={14} /> OWASP TOP 10:2025</span>
           </div>
           <div className="hero-bottom-note">
             <span />{" "}
-            {isApiMode
-              ? "VIBECHECK · API CONECTADA · ANÁLISE DE REPOSITÓRIOS E CI/CD"
-              : "VIBECHECK · ANÁLISE ESTÁTICA + OWASP TOP 10:2025"}
+            VIBECHECK · ANÁLISE DE CÓDIGO, REPOSITÓRIOS E CI/CD
           </div>
         </section>
 
@@ -149,8 +145,8 @@ export function LandingPage({
           <div><strong>10</strong><span>categorias OWASP</span></div>
           <i />
           <div>
-            <strong>{isApiMode ? "API" : "Local"}</strong>
-            <span>{isApiMode ? "histórico, Git URL e SCA no servidor" : "análise imediata no navegador"}</span>
+            <strong>Git + ZIP</strong>
+            <span>repositórios completos e dependências</span>
           </div>
           <i />
           <div><strong>20</strong><span>arquivos por lote</span></div>
@@ -170,7 +166,7 @@ export function LandingPage({
               <span className="feature-icon"><ScanLine size={19} /></span>
               <span className="eyebrow feature-index"><span className="feature-number">01</span> / ANALISAR</span>
               <h3>Arquivos, lotes ou repositórios completos.</h3>
-              <p>Analise até 20 arquivos simultâneos no editor ou envie repositórios completos via ZIP e URL GitHub/GitLab pela API.</p>
+              <p>Analise até 20 arquivos simultâneos no editor ou envie repositórios completos via ZIP e URL GitHub/GitLab.</p>
               <div className="feature-decoration"><Code2 size={74} strokeWidth={0.7} /></div>
             </article>
             <article className="marketing-feature feature-red">
@@ -237,8 +233,8 @@ export function LandingPage({
           <div className="process-copy">
             <span className="eyebrow"><span className="section-index">03 /</span> RÁPIDO, TRANSPARENTE, AUDITÁVEL</span>
             <p>
-              As {TOTAL_RULES} regras rodam em milissegundos no navegador ou no backend
-              FastAPI com histórico persistido, checagem de dependências (SCA) e triagem por IA.
+              As {TOTAL_RULES} regras rodam em segundos com histórico salvo,
+              checagem de dependências e triagem assistida.
             </p>
             <h2>Segurança com<br /><span>clareza em cada etapa.</span></h2>
             <button type="button" className="text-link" onClick={onSignup}>
@@ -310,7 +306,7 @@ export function LandingPage({
 
       <footer className="marketing-footer">
         <Logo />
-        <span>{isApiMode ? "Workspace conectado à API FastAPI" : "Workspace em modo local no navegador"}</span>
+        <span>Auditoria de segurança alinhada ao OWASP Top 10:2025</span>
         <a href="https://top10.owasp.org/2025/" target="_blank" rel="noreferrer">OWASP Top 10:2025 <ArrowUpRight size={12} /></a>
       </footer>
     </div>
